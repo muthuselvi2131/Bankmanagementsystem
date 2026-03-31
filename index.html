@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bank - Enterprise Banking System</title>
+    <style>
+        :root {
+            --bg-primary: #0a0f1c;
+            --bg-secondary: #0d1429;
+            --bg-card: rgba(13, 20, 41, 0.9);
+            --bg-glass: rgba(0, 195, 255, 0.04);
+            --bg-sidebar: rgba(10, 15, 28, 0.95);
+            --text-primary: #e0e6f0;
+            --text-secondary: #8892a8;
+            --text-muted: #5a6478;
+            --neon-blue: #00f5ff;
+            --neon-blue-mid: #00c3ff;
+            --neon-blue-dark: #0088aa;
+            --neon-purple: #7b61ff;
+            --neon-pink: #ff2d95;
+            --neon-green: #00ff88;
+            --neon-red: #ff3355;
+            --neon-yellow: #ffd600;
+            --neon-glow: 0 0 10px rgba(0, 245, 255, 0.3), 0 0 40px rgba(0, 245, 255, 0.1);
+            --neon-glow-strong: 0 0 10px rgba(0, 245, 255, 0.5), 0 0 40px rgba(0, 245, 255, 0.2), 0 0 80px rgba(0, 245, 255, 0.1);
+            --glass-border: rgba(0, 245, 255, 0.15);
+            --glass-blur: blur(20px);
+            --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --border-radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+        [data-theme="light"] {
+            --bg-primary: #eef2f9;
+            --bg-secondary: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-glass: rgba(0, 195, 255, 0.06);
+            --bg-sidebar: rgba(255, 255, 255, 0.95);
+            --text-primary: #1a1e2e;
+            --text-secondary: #4a5068;
+            --text-muted: #8892a8;
+            --glass-border: rgba(0, 140, 200, 0.2);
+            --card-shadow: 0 8px 32px rgba(0, 100, 200, 0.12);
+            --neon-glow: 0 0 10px rgba(0, 119, 204, 0.2), 0 0 30px rgba(0, 119, 204, 0.08);
+            --neon-glow-strong: 0 0 15px rgba(0, 119, 204, 0.3), 0 0 40px rgba(0, 119, 204, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image: radial-gradient(ellipse at top, #0d2847 0%, transparent 50%),
+                              radial-gradient(ellipse at bottom, #1a0a2e 0%, transparent 50%);
+        }
+        a { color: var(--neon-blue); text-decoration: none; transition: var(--transition); }
+        a:hover { color: var(--neon-blue-mid); text-shadow: 0 0 8px rgba(0, 245, 255, 0.5); }
+
+        .app { display: flex; min-height: 100vh; }
+
+        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        .app-wrapper { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+        .main-content { flex: 1; margin-left: 280px; padding: 30px; position: relative; z-index: 1; min-height: 100vh; }
+
+        .glass-panel { background: var(--bg-card); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 28px; margin-bottom: 24px; transition: var(--transition); }
+        .glass-panel:hover { box-shadow: var(--neon-glow), var(--card-shadow); border-color: rgba(0, 245, 255, 0.25); }
+
+        .card-3d { background: var(--bg-card); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 28px; transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease; transform-style: preserve-3d; perspective: 1000px; position: relative; overflow: hidden; }
+        .card-3d::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 245, 255, 0.08) 0%, transparent 60%); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+        .card-3d:hover::before { opacity: 1; }
+        .card-3d:hover { box-shadow: var(--neon-glow-strong), 0 20px 60px rgba(0, 0, 0, 0.5); border-color: rgba(0, 245, 255, 0.35); }
+
+        @keyframes floatIn { from { opacity: 0; transform: translateY(30px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes cardFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes btnSheen { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
+        @keyframes neonPulse { 0%, 100% { box-shadow: 0 0 15px rgba(0, 245, 255, 0.3); } 50% { box-shadow: 0 0 30px rgba(0, 245, 255, 0.6), 0 0 60px rgba(0, 245, 255, 0.3); } }
+        .scroll-reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+        .scroll-reveal.revealed { opacity: 1; transform: translateY(0); }
+        .float-animation { animation: cardFloat 6s ease-in-out infinite; }
+        .float-animation:nth-child(even) { animation-delay: -3s; }
+        .btn-pulse { animation: neonPulse 2s infinite; }
+        .btn-neon::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%); animation: btnSheen 3s ease-in-out infinite; }
+        .btn-neon { background: linear-gradient(135deg, var(--neon-blue), var(--neon-blue-mid)); color: #000; box-shadow: 0 0 15px rgba(0, 245, 255, 0.3); }
+
+        .sidebar { position: fixed; top: 0; left: 0; width: 280px; height: 100vh; background: var(--bg-sidebar); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-right: 1px solid var(--glass-border); z-index: 100; display: flex; flex-direction: column; transition: var(--transition); overflow-y: auto; }
+        .sidebar-header { padding: 28px 24px 20px; border-bottom: 1px solid var(--glass-border); }
+        .sidebar-nav { padding: 16px 12px; flex: 1; }
+        .nav-section-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); padding: 12px 16px 6px; font-weight: 600; }
+        .nav-link { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 12px; color: var(--text-secondary); font-size: 0.88rem; font-weight: 500; transition: var(--transition); margin-bottom: 3px; position: relative; overflow: hidden; cursor: pointer; }
+        .nav-link::before { content: ''; position: absolute; left: 0; top: 0; width: 3px; height: 100%; background: var(--neon-blue); border-radius: 0 3px 3px 0; opacity: 0; transition: var(--transition); }
+        .nav-link:hover, .nav-link.active { background: var(--bg-glass); color: var(--neon-blue); text-shadow: 0 0 10px rgba(0, 245, 255, 0.3); }
+        .nav-link:hover::before, .nav-link.active::before { opacity: 1; }
+        .nav-icon { font-size: 1.15rem; width: 24px; text-align: center; }
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--glass-border); }
+        .user-avatar { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1rem; color: #000; }
+        .theme-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 30px; padding: 8px 18px; transition: var(--transition); color: var(--text-secondary); font-size: 0.82rem; font-weight: 500; }
+        .theme-toggle:hover { border-color: var(--neon-blue); box-shadow: var(--neon-glow); }
+
+        .toast-container { position: fixed; top: 80px; right: 20px; z-index: 3000; }
+        .toast { background: var(--bg-card); backdrop-filter: var(--glass-blur); padding: 15px 20px; border-radius: 10px; box-shadow: var(--card-shadow); margin-bottom: 10px; animation: slideIn 0.3s ease; display: flex; align-items: center; gap: 10px; border: 1px solid var(--glass-border); }
+        .toast.success { border-left: 4px solid var(--neon-green); }
+        .toast.error { border-left: 4px solid var(--neon-red); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 99; }
+        .sidebar-overlay.active { display: block; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-blue-dark); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+        .sidebar {
+            width: 280px;
+            background: rgba(10, 15, 28, 0.98);
+            border-right: 1px solid var(--glass-border);
+            padding: 20px 12px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+        .sidebar-brand {
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-blue-mid));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            padding: 10px 16px 20px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        .nav-section { margin-bottom: 12px; }
+        .nav-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); padding: 8px 16px; font-weight: 600; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.88rem;
+            transition: all 0.3s;
+            margin-bottom: 2px;
+            cursor: pointer;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(0, 245, 255, 0.08); color: var(--neon-blue); }
+        .nav-link.active { font-weight: 600; }
+        .nav-icon { font-size: 1.1rem; width: 24px; text-align: center; }
+        .logout-link { color: var(--neon-red); margin-top: 20px; }
+        .user-section {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--glass-border);
+            padding: 16px;
+        }
+        .user-info { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #000;
+            font-size: 1rem;
+        }
+        .user-name { font-size: 0.9rem; font-weight: 600; }
+        .user-role { font-size: 0.7rem; color: var(--neon-blue); text-transform: uppercase; letter-spacing: 1px; }
+
+        .main-content { flex: 1; margin-left: 280px; padding: 30px; min-height: 100vh; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 16px; }
+        .top-bar h1 { font-size: 1.5rem; font-weight: 700; background: linear-gradient(135deg, var(--neon-blue), var(--neon-blue-mid)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .top-bar-right { display: flex; gap: 12px; align-items: center; }
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+        .theme-toggle:hover { border-color: var(--neon-blue); transform: scale(1.05); }
+        [data-theme="light"] .theme-toggle { background: var(--bg-card); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .card:hover { box-shadow: 0 0 30px rgba(0, 245, 255, 0.1); }
+        .card-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+        .card-value { font-size: 1.8rem; font-weight: 700; color: var(--neon-blue); }
+        .card-icon { font-size: 2rem; margin-bottom: 10px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { position: relative; overflow: hidden; }
+        .stat-card .stat-trend { position: absolute; top: 16px; right: 20px; font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; color: var(--text-secondary); margin-bottom: 8px; font-size: 0.85rem; }
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+        .form-control:focus { outline: none; border-color: var(--neon-blue); box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.1), 0 0 15px rgba(0, 245, 255, 0.1); }
+        .form-control::placeholder { color: var(--text-muted); }
+        [data-theme="light"] .form-control { background: rgba(0, 0, 0, 0.04); }
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%2300f5ff' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+        }
+        select.form-control option { background: var(--bg-secondary); color: var(--text-primary); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--neon-blue), var(--neon-blue-mid)); color: #000; }
+        .btn-primary:hover { box-shadow: 0 0 25px rgba(0, 245, 255, 0.4); transform: translateY(-2px); }
+        .btn-neon { background: linear-gradient(135deg, var(--neon-blue), var(--neon-blue-mid)); color: #000; box-shadow: 0 0 15px rgba(0, 245, 255, 0.3); }
+        .btn-neon:hover { box-shadow: 0 0 25px rgba(0, 245, 255, 0.5), 0 0 60px rgba(0, 245, 255, 0.2); transform: translateY(-2px); }
+        .btn-neon::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%); animation: btnSheen 3s ease-in-out infinite; }
+        .btn-success { background: linear-gradient(135deg, var(--neon-green), #00cc6a); color: #000; }
+        .btn-success:hover { box-shadow: 0 0 20px rgba(0, 255, 136, 0.4); transform: translateY(-2px); }
+        .btn-danger { background: linear-gradient(135deg, var(--neon-red), #cc2244); color: #fff; }
+        .btn-danger:hover { box-shadow: 0 0 20px rgba(255, 51, 85, 0.4); transform: translateY(-2px); }
+        .btn-warning { background: linear-gradient(135deg, var(--neon-yellow), #ccaa00); color: #000; }
+        .btn-warning:hover { box-shadow: 0 0 20px rgba(255, 214, 0, 0.4); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 1px solid var(--glass-border); color: var(--text-primary); }
+        .btn-outline:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+        .btn-purple { background: linear-gradient(135deg, var(--neon-purple), #6633cc); color: #fff; }
+        .btn-purple:hover { box-shadow: 0 0 20px rgba(123, 97, 255, 0.4); transform: translateY(-2px); }
+        .btn-sm { padding: 8px 16px; font-size: 0.8rem; }
+        .btn-xs { padding: 5px 12px; font-size: 0.75rem; }
+        .btn-block { display: flex; width: 100%; justify-content: center; }
+
+        .table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .table th { padding: 12px 14px; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); border-bottom: 1px solid var(--glass-border); font-weight: 600; }
+        .table td { padding: 14px; border-bottom: 1px solid rgba(0, 245, 255, 0.05); color: var(--text-secondary); }
+        .table tr:hover { background: rgba(0, 245, 255, 0.03); }
+        .table-container { overflow-x: auto; }
+
+        .badge { display: inline-flex; padding: 4px 10px; border-radius: 20px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-active, .badge-approved { background: rgba(0, 255, 136, 0.12); color: var(--neon-green); border: 1px solid rgba(0, 255, 136, 0.2); }
+        .badge-pending, .badge-requested { background: rgba(255, 214, 0, 0.12); color: var(--neon-yellow); border: 1px solid rgba(255, 214, 0, 0.2); }
+        .badge-frozen, .badge-blocked, .badge-rejected { background: rgba(255, 51, 85, 0.12); color: var(--neon-red); border: 1px solid rgba(255, 51, 85, 0.2); }
+        .badge-info { background: rgba(0, 195, 255, 0.12); color: var(--neon-blue); border: 1px solid rgba(0, 195, 255, 0.2); }
+        .badge-purple { background: rgba(123, 97, 255, 0.12); color: var(--neon-purple); border: 1px solid rgba(123, 97, 255, 0.2); }
+        .positive { color: var(--neon-green); }
+        .negative { color: var(--neon-red); }
+
+        .alert { padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+        .alert-success { background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.2); color: var(--neon-green); }
+        .alert-error { background: rgba(255, 51, 85, 0.1); border: 1px solid rgba(255, 51, 85, 0.2); color: var(--neon-red); }
+        .alert-warning { background: rgba(255, 214, 0, 0.1); border: 1px solid rgba(255, 214, 0, 0.2); color: var(--neon-yellow); }
+        .alert-info { background: rgba(0, 195, 255, 0.1); border: 1px solid rgba(0, 195, 255, 0.2); color: var(--neon-blue); }
+
+        .bank-card { background: linear-gradient(135deg, #0d4037, #1a6b5a); border: 1px solid rgba(0, 245, 255, 0.2); border-radius: 16px; padding: 24px; color: #fff; min-height: 160px; position: relative; overflow: hidden; animation: cardFloat 6s ease-in-out infinite; box-shadow: 0 0 15px rgba(0, 245, 255, 0.15), 0 20px 60px rgba(0, 0, 0, 0.4); }
+        .bank-card::before { content: ''; position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(0, 245, 255, 0.1), transparent); border-radius: 50%; }
+        .bank-card .type { font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: var(--neon-blue); font-weight: 600; }
+        .bank-card .number { font-size: 1.3rem; letter-spacing: 4px; margin: 20px 0 16px; font-family: monospace; }
+        .bank-card .label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); }
+
+        .empty-state { text-align: center; padding: 50px 20px; color: var(--text-muted); }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.3; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .section-header h2 { font-size: 1.15rem; font-weight: 600; color: var(--text-primary); }
+        .action-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+        .result-box { text-align: center; padding: 24px; background: rgba(0, 245, 255, 0.05); border-radius: 12px; margin-top: 20px; }
+        .result-value { font-size: 2rem; font-weight: 700; color: var(--neon-blue); margin-bottom: 8px; }
+
+        .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { 
+            background: var(--bg-card); 
+            backdrop-filter: var(--glass-blur); 
+            -webkit-backdrop-filter: var(--glass-blur); 
+            border: 1px solid var(--glass-border); 
+            border-radius: var(--border-radius); 
+            box-shadow: var(--neon-glow), var(--card-shadow); 
+            padding: 50px 40px; 
+            width: 100%; 
+            max-width: 480px; 
+            animation: floatIn 0.8s ease-out; 
+        }
+        .auth-logo { 
+            text-align: center; 
+            font-size: 2rem; 
+            font-weight: 800; 
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple)); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            margin-bottom: 8px; 
+            letter-spacing: 2px; 
+        }
+        .auth-subtitle { text-align: center; color: var(--text-secondary); margin-bottom: 30px; font-size: 0.9rem; }
+        .auth-footer { text-align: center; margin-top: 20px; color: var(--text-secondary); font-size: 0.9rem; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: 16px; padding: 30px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { color: var(--neon-blue); }
+        .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+        .modal-close:hover { color: var(--neon-red); }
+
+        .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; }
+        .tab { padding: 10px 20px; color: var(--text-secondary); cursor: pointer; font-size: 0.9rem; border-bottom: 2px solid transparent; transition: all 0.3s; }
+        .tab:hover, .tab.active { color: var(--neon-blue); border-bottom-color: var(--neon-blue); }
+
+        .search-box { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-box input { flex: 1; min-width: 200px; }
+
+        .progress-bar { width: 100%; height: 8px; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--neon-blue), var(--neon-green)); border-radius: 10px; transition: width 1s ease; }
+
+        .notification-badge { position: relative; }
+        .notification-badge::after { content: '3'; position: absolute; top: -5px; right: -5px; background: var(--neon-red); color: white; width: 18px; height: 18px; border-radius: 50%; font-size: 0.65rem; display: flex; align-items: center; justify-content: center; }
+
+        .hidden { display: none !important; }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .mb-0 { margin-bottom: 0; }
+        .mb-1 { margin-bottom: 8px; }
+        .mb-2 { margin-bottom: 16px; }
+        .mt-1 { margin-top: 8px; }
+        .mt-2 { margin-top: 16px; }
+        .mt-3 { margin-top: 24px; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 20px 16px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .mobile-toggle {
+                display: flex;
+                position: fixed;
+                top: 16px;
+                left: 16px;
+                z-index: 200;
+                background: var(--bg-card);
+                border: 1px solid var(--glass-border);
+                color: var(--neon-blue);
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                font-size: 1.3rem;
+                cursor: pointer;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+        @media (min-width: 769px) { .mobile-toggle { display: none; } }
+    </style>
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+    <div id="toast-container" class="toast-container"></div>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <div id="app"></div>
+
+    <script>
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+        class Particle { constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.size = Math.random() * 2 + 0.5; this.speedX = Math.random() * 0.5 - 0.25; this.speedY = Math.random() * 0.5 - 0.25; } update() { this.x += this.speedX; this.y += this.speedY; if (this.x < 0 || this.x > canvas.width) this.speedX *= -1; if (this.y < 0 || this.y > canvas.height) this.speedY *= -1; } draw() { ctx.fillStyle = 'rgba(0, 245, 255, 0.3)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); } }
+        function initParticles() { particles = []; for (let i = 0; i < 80; i++) particles.push(new Particle()); }
+        function animateParticles() { ctx.clearRect(0, 0, canvas.width, canvas.height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animateParticles); }
+        initParticles(); animateParticles();
+        const DB_KEYS = {
+            users: 'bank_users',
+            accounts: 'bank_accounts',
+            transactions: 'bank_transactions',
+            loans: 'bank_loans',
+            cards: 'bank_cards',
+            investments: 'bank_investments',
+            beneficiaries: 'bank_beneficiaries',
+            bills: 'bank_bills',
+            auditLogs: 'bank_audit_logs',
+            notifications: 'bank_notifications',
+            currentUser: 'bank_current_user'
+        };
+
+        const Branches = [
+            { id: 1, name: 'Main Branch - Mumbai', code: 'BR001' },
+            { id: 2, name: 'North Branch - Delhi', code: 'BR002' },
+            { id: 3, name: 'South Branch - Bangalore', code: 'BR003' }
+        ];
+        const LoanRates = { personal: 10.5, home: 8.5, vehicle: 9.5, education: 9.0, business: 12.0 };
+        const BillCategories = { electricity: 'Electricity', water: 'Water', internet: 'Internet', phone: 'Phone', gas: 'Gas', insurance: 'Insurance', dth: 'DTH', recharge: 'Mobile Recharge' };
+
+        function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+        function generateAccountNumber() { return 'SB' + new Date().getFullYear() + Math.floor(10000000 + Math.random() * 90000000); }
+        function generateCardNumber() { return '4' + Array.from({length: 16}, () => Math.floor(Math.random() * 10)).join(''); }
+        function generateRef() { return 'REF' + Math.random().toString(36).substr(2, 8).toUpperCase(); }
+        function getDB(key) { return JSON.parse(localStorage.getItem(key) || '[]'); }
+        function setDB(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+        function initDB() {
+            if (!localStorage.getItem(DB_KEYS.users)) {
+                setDB(DB_KEYS.users, [{
+                    id: generateId(),
+                    firstName: 'System',
+                    lastName: 'Admin',
+                    email: 'admin@bank.com',
+                    password: 'password',
+                    phone: '+91-9876543210',
+                    address: '123 Finance Street, Mumbai',
+                    dob: '1990-01-01',
+                    role: 'admin',
+                    isActive: true,
+                    createdAt: new Date().toISOString()
+                }]);
+            }
+            if (!localStorage.getItem(DB_KEYS.bills)) {
+                setDB(DB_KEYS.bills, []);
+            }
+            if (!localStorage.getItem(DB_KEYS.notifications)) {
+                setDB(DB_KEYS.notifications, []);
+            }
+        }
+
+        function getCurrentUser() { return JSON.parse(localStorage.getItem(DB_KEYS.currentUser) || 'null'); }
+        function setCurrentUser(user) { user ? localStorage.setItem(DB_KEYS.currentUser, JSON.stringify(user)) : localStorage.removeItem(DB_KEYS.currentUser); }
+
+        function logAudit(action, entityType = null, entityId = null) {
+            const user = getCurrentUser();
+            const logs = getDB(DB_KEYS.auditLogs);
+            logs.unshift({ id: generateId(), userId: user?.id || null, userName: user ? `${user.firstName} ${user.lastName}` : 'System', action, entityType, entityId, ip: '127.0.0.1', createdAt: new Date().toISOString() });
+            setDB(DB_KEYS.auditLogs, logs.slice(0, 100));
+        }
+
+        function addNotification(message, type = 'info') {
+            const notifs = getDB(DB_KEYS.notifications);
+            notifs.unshift({ id: generateId(), userId: getCurrentUser()?.id, message, type, isRead: false, createdAt: new Date().toISOString() });
+            setDB(DB_KEYS.notifications, notifs.slice(0, 50));
+        }
+
+        function formatCurrency(amount) { return '₹' + Number(amount).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+        function formatDate(date) { return new Date(date).toLocaleDateString('en-IN', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}); }
+        function formatDateShort(date) { return new Date(date).toLocaleDateString('en-IN', {day: '2-digit', month: 'short', year: 'numeric'}); }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icons = document.querySelectorAll('#themeIcon');
+            const currentTheme = html.getAttribute('data-theme');
+            if (currentTheme === 'light') {
+                html.removeAttribute('data-theme');
+                localStorage.setItem('bank_theme', 'dark');
+                icons.forEach(icon => icon.textContent = '🌙 Dark Mode');
+            } else {
+                html.setAttribute('data-theme', 'light');
+                localStorage.setItem('bank_theme', 'light');
+                icons.forEach(icon => icon.textContent = '☀️ Light Mode');
+            }
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('bank_theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+            setTimeout(() => {
+                const icons = document.querySelectorAll('#themeIcon');
+                icons.forEach(icon => icon.textContent = savedTheme === 'light' ? '☀️ Light Mode' : '🌙 Dark Mode');
+            }, 100);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        let currentPage = 'dashboard';
+        let flash = { type: '', message: '' };
+        let pendingError = '';
+
+        function navigate(page) { currentPage = page; render(); }
+        function showFlash(type, message) { flash = { type, message }; render(); setTimeout(() => { flash = { type: '', message: '' }; render(); }, 4000); }
+
+        // Authentication
+        function login(email, password) {
+            const users = getDB(DB_KEYS.users);
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                if (!user.isActive) { pendingError = 'Account is deactivated.'; return; }
+                setCurrentUser(user);
+                logAudit('login');
+                addNotification('Welcome back, ' + user.firstName + '!', 'success');
+                navigate('dashboard');
+            } else { pendingError = 'Invalid email or password.'; }
+        }
+
+        function register(firstName, lastName, email, phone, password, address = '', dob = '', confirmPassword = '') {
+            const users = getDB(DB_KEYS.users);
+            if (users.find(u => u.email === email)) { pendingError = 'Email already registered.'; render(); return; }
+            if (password !== confirmPassword) { pendingError = 'Passwords do not match.'; render(); return; }
+            if (password.length < 6) { pendingError = 'Password must be at least 6 characters.'; render(); return; }
+            const newUser = {
+                id: generateId(),
+                firstName, lastName, email, phone, password, address, dob,
+                role: 'customer',
+                isActive: true,
+                createdAt: new Date().toISOString()
+            };
+            users.push(newUser);
+            setDB(DB_KEYS.users, users);
+            
+            // Create default savings account
+            const accounts = getDB(DB_KEYS.accounts);
+            accounts.push({
+                id: generateId(),
+                userId: newUser.id,
+                accountNumber: generateAccountNumber(),
+                accountType: 'savings',
+                branchId: 1,
+                balance: 0,
+                dailyLimit: 200000,
+                status: 'active',
+                createdAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.accounts, accounts);
+            
+            setCurrentUser(newUser);
+            logAudit('registered');
+            addNotification('Welcome to Smart Bank! Your account has been created.', 'success');
+            navigate('dashboard');
+        }
+
+        function logout() { logAudit('logout'); setCurrentUser(null); currentPage = 'login'; render(); }
+
+        // Account Management
+        function createAccount(accountType, branchId, initialDeposit = 0) {
+            const user = getCurrentUser();
+            const accounts = getDB(DB_KEYS.accounts);
+            const newAccount = {
+                id: generateId(),
+                userId: user.id,
+                accountNumber: generateAccountNumber(),
+                accountType,
+                branchId: parseInt(branchId),
+                balance: parseFloat(initialDeposit),
+                dailyLimit: 200000,
+                status: 'active',
+                createdAt: new Date().toISOString()
+            };
+            accounts.push(newAccount);
+            setDB(DB_KEYS.accounts, accounts);
+            logAudit('account_created', 'accounts', newAccount.id);
+            
+            if (parseFloat(initialDeposit) > 0) {
+                const txns = getDB(DB_KEYS.transactions);
+                txns.unshift({
+                    id: generateId(),
+                    accountId: newAccount.id,
+                    accountNumber: newAccount.accountNumber,
+                    type: 'deposit',
+                    amount: parseFloat(initialDeposit),
+                    balanceAfter: newAccount.balance,
+                    ref: generateRef(),
+                    description: 'Initial deposit',
+                    createdAt: new Date().toISOString()
+                });
+                setDB(DB_KEYS.transactions, txns);
+            }
+            
+            showFlash('success', `Account ${newAccount.accountNumber} created successfully!`);
+        }
+
+        function getUserAccounts() { const user = getCurrentUser(); return getDB(DB_KEYS.accounts).filter(a => a.userId === user.id); }
+        function getAllAccounts() { return getDB(DB_KEYS.accounts); }
+
+        // Transactions
+        function deposit(accountId, amount) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === accountId);
+            if (!account || account.userId !== getCurrentUser().id) return false;
+            account.balance += parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            const txn = {
+                id: generateId(), accountId, accountNumber: account.accountNumber,
+                type: 'deposit', amount: parseFloat(amount), balanceAfter: account.balance,
+                ref: generateRef(), description: 'Cash Deposit',
+                createdAt: new Date().toISOString()
+            };
+            const txns = getDB(DB_KEYS.transactions);
+            txns.unshift(txn);
+            setDB(DB_KEYS.transactions, txns);
+            logAudit('deposit', 'transactions', txn.id);
+            addNotification(`Deposited ${formatCurrency(amount)} to ${account.accountNumber}`, 'success');
+            return true;
+        }
+
+        function withdraw(accountId, amount) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === accountId);
+            if (!account || account.userId !== getCurrentUser().id) return false;
+            if (account.balance < parseFloat(amount)) { pendingError = 'Insufficient balance.'; return false; }
+            account.balance -= parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            const txn = {
+                id: generateId(), accountId, accountNumber: account.accountNumber,
+                type: 'withdrawal', amount: parseFloat(amount), balanceAfter: account.balance,
+                ref: generateRef(), description: 'Cash Withdrawal',
+                createdAt: new Date().toISOString()
+            };
+            const txns = getDB(DB_KEYS.transactions);
+            txns.unshift(txn);
+            setDB(DB_KEYS.transactions, txns);
+            logAudit('withdrawal', 'transactions', txn.id);
+            addNotification(`Withdrawn ${formatCurrency(amount)} from ${account.accountNumber}`, 'info');
+            return true;
+        }
+
+        function transfer(fromAccountId, toAccountNumber, amount, description = '') {
+            const accounts = getDB(DB_KEYS.accounts);
+            const fromAccount = accounts.find(a => a.id === fromAccountId);
+            const toAccount = accounts.find(a => a.accountNumber === toAccountNumber);
+            if (!fromAccount || !toAccount) { pendingError = 'Destination account not found.'; return false; }
+            if (fromAccount.id === toAccount.id) { pendingError = 'Cannot transfer to same account.'; return false; }
+            if (fromAccount.balance < parseFloat(amount)) { pendingError = 'Insufficient balance.'; return false; }
+            
+            const ref = generateRef();
+            fromAccount.balance -= parseFloat(amount);
+            toAccount.balance += parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            
+            const txns = getDB(DB_KEYS.transactions);
+            txns.unshift({
+                id: generateId(), accountId: fromAccount.id, accountNumber: fromAccount.accountNumber,
+                type: 'transfer_out', amount: parseFloat(amount), balanceAfter: fromAccount.balance,
+                ref, toAccount: toAccount.accountNumber, description: description || 'Fund Transfer',
+                createdAt: new Date().toISOString()
+            });
+            txns.unshift({
+                id: generateId(), accountId: toAccount.id, accountNumber: toAccount.accountNumber,
+                type: 'transfer_in', amount: parseFloat(amount), balanceAfter: toAccount.balance,
+                ref, fromAccount: fromAccount.accountNumber, description: description || 'Fund Transfer',
+                createdAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.transactions, txns);
+            logAudit('transfer', 'transactions', fromAccount.id);
+            addNotification(`Transferred ${formatCurrency(amount)} to ${toAccount.accountNumber}`, 'success');
+            return true;
+        }
+
+        function getUserTransactions(limit = 50) {
+            const user = getCurrentUser();
+            const userAccounts = getDB(DB_KEYS.accounts).filter(a => a.userId === user.id).map(a => a.id);
+            return getDB(DB_KEYS.transactions).filter(t => userAccounts.includes(t.accountId)).slice(0, limit);
+        }
+        function getAllTransactions() { return getDB(DB_KEYS.transactions); }
+
+        // Beneficiaries
+        function addBeneficiary(name, accountNumber, bankName, ifsc = '') {
+            const user = getCurrentUser();
+            const beneficiaries = getDB(DB_KEYS.beneficiaries);
+            if (beneficiaries.find(b => b.accountNumber === accountNumber && b.userId === user.id)) {
+                showFlash('error', 'Beneficiary already exists.');
+                return;
+            }
+            beneficiaries.push({
+                id: generateId(),
+                userId: user.id,
+                name,
+                accountNumber,
+                bankName,
+                ifsc,
+                createdAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.beneficiaries, beneficiaries);
+            logAudit('beneficiary_added');
+            showFlash('success', 'Beneficiary added successfully!');
+        }
+
+        function getUserBeneficiaries() { const user = getCurrentUser(); return getDB(DB_KEYS.beneficiaries).filter(b => b.userId === user.id); }
+
+        // Bills & Payments
+        function payBill(billType, billNumber, amount, fromAccountId) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === fromAccountId);
+            if (!account || account.balance < parseFloat(amount)) {
+                showFlash('error', 'Insufficient balance.');
+                return false;
+            }
+            
+            account.balance -= parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            
+            const txn = {
+                id: generateId(), accountId: account.id, accountNumber: account.accountNumber,
+                type: 'bill_payment', amount: parseFloat(amount), balanceAfter: account.balance,
+                ref: generateRef(), description: `${BillCategories[billType] || billType} Bill - ${billNumber}`,
+                createdAt: new Date().toISOString()
+            };
+            const txns = getDB(DB_KEYS.transactions);
+            txns.unshift(txn);
+            setDB(DB_KEYS.transactions, txns);
+            
+            const bills = getDB(DB_KEYS.bills);
+            bills.push({
+                id: generateId(),
+                userId: getCurrentUser().id,
+                billType,
+                billNumber,
+                amount: parseFloat(amount),
+                paidAt: new Date().toISOString(),
+                ref: generateRef()
+            });
+            setDB(DB_KEYS.bills, bills);
+            
+            logAudit('bill_paid');
+            addNotification(`${BillCategories[billType] || billType} bill of ${formatCurrency(amount)} paid successfully!`, 'success');
+            return true;
+        }
+
+        function getUserBills() { const user = getCurrentUser(); return getDB(DB_KEYS.bills).filter(b => b.userId === user.id); }
+
+        // Recharges
+        function mobileRecharge(mobileNumber, amount, fromAccountId) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === fromAccountId);
+            if (!account || account.balance < parseFloat(amount)) {
+                showFlash('error', 'Insufficient balance.');
+                return false;
+            }
+            
+            account.balance -= parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            
+            const txn = {
+                id: generateId(), accountId: account.id, accountNumber: account.accountNumber,
+                type: 'recharge', amount: parseFloat(amount), balanceAfter: account.balance,
+                ref: generateRef(), description: `Mobile Recharge - ${mobileNumber}`,
+                createdAt: new Date().toISOString()
+            };
+            const txns = getDB(DB_KEYS.transactions);
+            txns.unshift(txn);
+            setDB(DB_KEYS.transactions, txns);
+            
+            logAudit('recharge');
+            addNotification(`Mobile recharge of ${formatCurrency(amount)} for ${mobileNumber} successful!`, 'success');
+            return true;
+        }
+
+        // Loans
+        function applyLoan(accountId, loanType, amount, tenure) {
+            const user = getCurrentUser();
+            const rate = LoanRates[loanType] || 10.5;
+            const emi = calculateEMI(parseFloat(amount), rate, parseInt(tenure));
+            const loans = getDB(DB_KEYS.loans);
+            loans.push({
+                id: generateId(),
+                userId: user.id,
+                accountId,
+                loanType,
+                amount: parseFloat(amount),
+                interestRate: rate,
+                tenureMonths: parseInt(tenure),
+                emi,
+                totalPayable: emi * parseInt(tenure),
+                amountPaid: 0,
+                status: 'pending',
+                appliedAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.loans, loans);
+            logAudit('loan_applied', 'loans');
+            addNotification(`Loan application for ${formatCurrency(amount)} submitted!`, 'success');
+        }
+
+        function calculateEMI(principal, annualRate, tenureMonths) {
+            if (annualRate <= 0) return principal / tenureMonths;
+            const monthlyRate = annualRate / 12 / 100;
+            return principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths) / (Math.pow(1 + monthlyRate, tenureMonths) - 1);
+        }
+
+        function payLoanEMI(loanId) {
+            const loans = getDB(DB_KEYS.loans);
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return false;
+            
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === loan.accountId);
+            if (!account || account.balance < loan.emi) {
+                showFlash('error', 'Insufficient balance for EMI payment.');
+                return false;
+            }
+            
+            account.balance -= loan.emi;
+            loan.amountPaid += loan.emi;
+            if (loan.amountPaid >= loan.totalPayable) {
+                loan.status = 'closed';
+            }
+            setDB(DB_KEYS.accounts, accounts);
+            setDB(DB_KEYS.loans, loans);
+            
+            addNotification(`EMI of ${formatCurrency(loan.emi)} paid for ${loan.loanType} loan!`, 'success');
+            return true;
+        }
+
+        function getUserLoans() { const user = getCurrentUser(); return getDB(DB_KEYS.loans).filter(l => l.userId === user.id); }
+        function getAllLoans() { return getDB(DB_KEYS.loans); }
+
+        // Cards
+        function requestCard(accountId, cardType) {
+            const user = getCurrentUser();
+            const cards = getDB(DB_KEYS.cards);
+            const expiry = new Date();
+            expiry.setFullYear(expiry.getFullYear() + 3);
+            cards.push({
+                id: generateId(),
+                userId: user.id,
+                accountId,
+                cardNumber: generateCardNumber(),
+                cardType,
+                expiryDate: expiry.toISOString(),
+                cvv: Math.floor(100 + Math.random() * 900),
+                creditLimit: cardType === 'credit' ? 100000 : null,
+                status: 'requested',
+                requestedAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.cards, cards);
+            logAudit('card_requested', 'cards');
+            addNotification(`Card request submitted for approval!`, 'info');
+        }
+
+        function toggleCard(cardId, newStatus) {
+            const cards = getDB(DB_KEYS.cards);
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.status = newStatus;
+                setDB(DB_KEYS.cards, cards);
+                showFlash('success', `Card ${newStatus === 'blocked' ? 'blocked' : 'unblocked'}!`);
+                render();
+            }
+        }
+
+        function getUserCards() { const user = getCurrentUser(); return getDB(DB_KEYS.cards).filter(c => c.userId === user.id); }
+
+        // Investments
+        function createFD(accountId, amount, tenureMonths, rate) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === accountId);
+            if (account.balance < parseFloat(amount)) { showFlash('error', 'Insufficient balance for FD.'); return; }
+            
+            account.balance -= parseFloat(amount);
+            setDB(DB_KEYS.accounts, accounts);
+            
+            const maturityDate = new Date();
+            maturityDate.setMonth(maturityDate.getMonth() + parseInt(tenureMonths));
+            const monthlyRate = rate / 12 / 100;
+            const maturityAmount = parseFloat(amount) * Math.pow(1 + monthlyRate, parseInt(tenureMonths));
+            
+            const investments = getDB(DB_KEYS.investments);
+            investments.push({
+                id: generateId(),
+                userId: getCurrentUser().id,
+                accountId,
+                type: 'fd',
+                amount: parseFloat(amount),
+                interestRate: rate,
+                tenureMonths: parseInt(tenureMonths),
+                maturityAmount,
+                maturityDate: maturityDate.toISOString(),
+                status: 'active',
+                createdAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.investments, investments);
+            logAudit('fd_created', 'investments');
+            addNotification(`FD of ${formatCurrency(amount)} created! Maturity: ${formatCurrency(maturityAmount)}`, 'success');
+        }
+
+        function createRD(accountId, monthlyAmount, tenureMonths, rate) {
+            const maturityDate = new Date();
+            maturityDate.setMonth(maturityDate.getMonth() + parseInt(tenureMonths));
+            const monthlyRate = rate / 12 / 100;
+            let maturityAmount = 0;
+            for (let i = 0; i < parseInt(tenureMonths); i++) {
+                maturityAmount += parseFloat(monthlyAmount) * Math.pow(1 + monthlyRate, (parseInt(tenureMonths) - i));
+            }
+            
+            const investments = getDB(DB_KEYS.investments);
+            investments.push({
+                id: generateId(),
+                userId: getCurrentUser().id,
+                accountId,
+                type: 'rd',
+                monthlyAmount: parseFloat(monthlyAmount),
+                interestRate: rate,
+                tenureMonths: parseInt(tenureMonths),
+                maturityAmount,
+                maturityDate: maturityDate.toISOString(),
+                status: 'active',
+                createdAt: new Date().toISOString()
+            });
+            setDB(DB_KEYS.investments, investments);
+            logAudit('rd_created', 'investments');
+            addNotification(`RD of ${formatCurrency(monthlyAmount)}/month created!`, 'success');
+        }
+
+        function getUserInvestments() { const user = getCurrentUser(); return getDB(DB_KEYS.investments).filter(i => i.userId === user.id); }
+
+        // Notifications
+        function getUserNotifications() { const user = getCurrentUser(); return getDB(DB_KEYS.notifications).filter(n => n.userId === user.id); }
+        function markNotificationRead(id) {
+            const notifs = getDB(DB_KEYS.notifications);
+            const notif = notifs.find(n => n.id === id);
+            if (notif) { notif.isRead = true; setDB(DB_KEYS.notifications, notifs); }
+        }
+
+        // Admin Functions
+        function getAllUsers() { return getDB(DB_KEYS.users).filter(u => u.role === 'customer'); }
+        function getAuditLogs() { return getDB(DB_KEYS.auditLogs); }
+        function getAllCards() { return getDB(DB_KEYS.cards); }
+        function getAllInvestments() { return getDB(DB_KEYS.investments); }
+        function getFraudAlerts() { return getDB('bank_fraud_alerts'); }
+        
+        function generateFraudAlerts() {
+            const users = getAllUsers();
+            const alerts = getFraudAlerts();
+            if (alerts.length === 0 && users.length > 0) {
+                const sampleAlerts = [
+                    { id: generateId(), userId: users[0]?.id || 'demo', userName: users[0] ? `${users[0].firstName} ${users[0].lastName}` : 'Demo User', alertType: 'large_transaction', severity: 'high', description: 'Unusual transaction pattern detected - ₹5,00,000 transfer', status: 'investigating', createdAt: new Date(Date.now() - 86400000).toISOString() },
+                    { id: generateId(), userId: users[0]?.id || 'demo', userName: users[0] ? `${users[0].firstName} ${users[0].lastName}` : 'Demo User', alertType: 'multiple_failed', severity: 'medium', description: 'Multiple failed login attempts from unknown IP', status: 'pending', createdAt: new Date(Date.now() - 172800000).toISOString() },
+                    { id: generateId(), userId: users[0]?.id || 'demo', userName: users[0] ? `${users[0].firstName} ${users[0].lastName}` : 'Demo User', alertType: 'geo_mismatch', severity: 'low', description: 'Login from new location detected', status: 'resolved', createdAt: new Date(Date.now() - 259200000).toISOString() }
+                ];
+                setDB('bank_fraud_alerts', sampleAlerts);
+            }
+        }
+        
+        function resolveFraudAlert(alertId) {
+            const alerts = getFraudAlerts();
+            const alert = alerts.find(a => a.id === alertId);
+            if (alert) {
+                alert.status = 'resolved';
+                setDB('bank_fraud_alerts', alerts);
+                showFlash('success', 'Fraud alert resolved');
+                render();
+            }
+        }
+
+        function toggleUserStatus(userId) {
+            const users = getDB(DB_KEYS.users);
+            const user = users.find(u => u.id === userId);
+            if (user) {
+                user.isActive = !user.isActive;
+                setDB(DB_KEYS.users, users);
+                showFlash('success', `User ${user.isActive ? 'activated' : 'deactivated'}.`);
+                render();
+            }
+        }
+
+        function approveLoan(loanId) {
+            const loans = getDB(DB_KEYS.loans);
+            const loan = loans.find(l => l.id === loanId);
+            if (loan) {
+                loan.status = 'approved';
+                loan.approvedAt = new Date().toISOString();
+                setDB(DB_KEYS.loans, loans);
+                logAudit('loan_approved', 'loans', loanId);
+                addNotification(`Your ${loan.loanType} loan of ${formatCurrency(loan.amount)} has been approved!`, 'success');
+                showFlash('success', 'Loan approved!');
+                render();
+            }
+        }
+
+        function rejectLoan(loanId) {
+            const loans = getDB(DB_KEYS.loans);
+            const loan = loans.find(l => l.id === loanId);
+            if (loan) {
+                loan.status = 'rejected';
+                setDB(DB_KEYS.loans, loans);
+                logAudit('loan_rejected', 'loans', loanId);
+                showFlash('success', 'Loan rejected.');
+                render();
+            }
+        }
+
+        function approveCard(cardId) {
+            const cards = getDB(DB_KEYS.cards);
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.status = 'active';
+                card.activatedAt = new Date().toISOString();
+                setDB(DB_KEYS.cards, cards);
+                logAudit('card_approved');
+                showFlash('success', 'Card approved!');
+                render();
+            }
+        }
+
+        function freezeAccount(accountId) {
+            const accounts = getDB(DB_KEYS.accounts);
+            const account = accounts.find(a => a.id === accountId);
+            if (account) {
+                account.status = account.status === 'frozen' ? 'active' : 'frozen';
+                setDB(DB_KEYS.accounts, accounts);
+                showFlash('success', `Account ${account.status === 'frozen' ? 'frozen' : 'unfrozen'}.`);
+                render();
+            }
+        }
+
+        // Render
+        function render() {
+            const user = getCurrentUser();
+            const app = document.getElementById('app');
+            if (!user) {
+                app.innerHTML = currentPage === 'register' ? renderRegister() : renderLogin();
+                bindLoginEvents();
+                return;
+            }
+            app.innerHTML = renderLayout();
+            renderPageContent();
+            bindEvents();
+        }
+
+        function renderLogin() {
+            return `<div class="auth-page">
+                <div style="position:fixed;top:20px;right:20px">
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                        <span id="themeIcon">🌙 Dark Mode</span>
+                    </button>
+                </div>
+                <div class="auth-card">
+                    <div class="auth-logo">SMART BANK</div>
+                    <p class="auth-subtitle">Enterprise Banking System</p>
+                    ${pendingError ? `<div class="alert alert-error">${pendingError}</div>` : ''}
+                    <form id="loginForm" style="animation:floatIn 0.5s ease-out 0.2s both">
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" class="form-control" id="loginEmail" value="admin@bank.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" class="form-control" id="loginPassword" value="password" required>
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block btn-pulse">🚀 Sign In</button>
+                    </form>
+                    <p class="auth-footer">Don't have an account? <a href="#" onclick="currentPage='register';render();return false;">Register here</a></p>
+                </div>
+            </div>`;
+        }
+
+        function renderRegister() {
+            return `<div class="auth-page">
+                <div style="position:fixed;top:20px;right:20px">
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                        <span id="themeIcon">🌙 Dark Mode</span>
+                    </button>
+                </div>
+                <div class="auth-card" style="max-width:520px">
+                    <div class="auth-logo">SMART BANK</div>
+                    <p class="auth-subtitle">Create Your Account</p>
+                    ${pendingError ? `<div class="alert alert-error">${pendingError}</div>` : ''}
+                    <form id="registerForm">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>First Name *</label>
+                                <input type="text" class="form-control" id="regFirstName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Last Name *</label>
+                                <input type="text" class="form-control" id="regLastName" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" class="form-control" id="regEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone *</label>
+                            <input type="tel" class="form-control" id="regPhone" placeholder="+91-XXXXXXXXXX" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" class="form-control" id="regDob">
+                        </div>
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" class="form-control" id="regAddress" placeholder="Your address">
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Password *</label>
+                                <input type="password" class="form-control" id="regPassword" required minlength="6" placeholder="Min 6 characters">
+                            </div>
+                            <div class="form-group">
+                                <label>Confirm Password *</label>
+                                <input type="password" class="form-control" id="regConfirmPassword" required minlength="6" placeholder="Confirm password">
+                            </div>
+                        </div>
+                        <div style="margin-top:20px;padding:16px;background:var(--bg-glass);border-radius:12px;text-align:center">
+                            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px">By creating an account, you agree to our</p>
+                            <p style="font-size:0.75rem"><a href="#">Terms of Service</a> & <a href="#">Privacy Policy</a></p>
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block btn-pulse" style="margin-top:16px">✨ Create Account</button>
+                    </form>
+                    <p class="auth-footer">Already have an account? <a href="#" onclick="currentPage='login';render();return false;">Sign in</a></p>
+                </div>
+            </div>`;
+        }
+
+        function renderLayout() {
+            const user = getCurrentUser();
+            const isAdmin = user.role === 'admin';
+            const notifs = getUserNotifications().filter(n => !n.isRead).length;
+            
+            return `<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open');document.getElementById('sidebar-overlay').classList.toggle('active')">☰</button>
+            <div class="app">
+                <aside class="sidebar">
+                    <div class="sidebar-brand">SMART BANK</div>
+                    <nav class="nav-section">
+                        <div class="nav-title">Main</div>
+                        <a class="nav-link ${currentPage==='dashboard'?'active':''}" onclick="navigate('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
+                        ${!isAdmin ? `
+                        <div class="nav-title">Account</div>
+                        <a class="nav-link ${currentPage==='accounts'?'active':''}" onclick="navigate('accounts')"><span class="nav-icon">🏦</span> My Accounts</a>
+                        <a class="nav-link ${currentPage==='open-account'?'active':''}" onclick="navigate('open-account')"><span class="nav-icon">✨</span> Open Account</a>
+                        
+                        <div class="nav-title">Banking</div>
+                        <a class="nav-link ${currentPage==='deposit'?'active':''}" onclick="navigate('deposit')"><span class="nav-icon">💰</span> Deposit</a>
+                        <a class="nav-link ${currentPage==='withdraw'?'active':''}" onclick="navigate('withdraw')"><span class="nav-icon">💸</span> Withdraw</a>
+                        <a class="nav-link ${currentPage==='transfer'?'active':''}" onclick="navigate('transfer')"><span class="nav-icon">🔄</span> Transfer</a>
+                        <a class="nav-link ${currentPage==='beneficiaries'?'active':''}" onclick="navigate('beneficiaries')"><span class="nav-icon">👥</span> Beneficiaries</a>
+                        <a class="nav-link ${currentPage==='history'?'active':''}" onclick="navigate('history')"><span class="nav-icon">📋</span> Transaction History</a>
+                        <a class="nav-link ${currentPage==='statement'?'active':''}" onclick="navigate('statement')"><span class="nav-icon">📄</span> Account Statement</a>
+                        
+                        <div class="nav-title">Payments</div>
+                        <a class="nav-link ${currentPage==='bills'?'active':''}" onclick="navigate('bills')"><span class="nav-icon">📝</span> Pay Bills</a>
+                        <a class="nav-link ${currentPage==='recharge'?'active':''}" onclick="navigate('recharge')"><span class="nav-icon">📱</span> Recharge</a>
+                        
+                        <div class="nav-title">Services</div>
+                        <a class="nav-link ${currentPage==='loans'?'active':''}" onclick="navigate('loans')"><span class="nav-icon">🏠</span> Loans</a>
+                        <a class="nav-link ${currentPage==='emi-calculator'?'active':''}" onclick="navigate('emi-calculator')"><span class="nav-icon">🧮</span> EMI Calculator</a>
+                        <a class="nav-link ${currentPage==='cards'?'active':''}" onclick="navigate('cards')"><span class="nav-icon">💳</span> Cards</a>
+                        <a class="nav-link ${currentPage==='request-card'?'active':''}" onclick="navigate('request-card')"><span class="nav-icon">✨</span> Request Card</a>
+                        <a class="nav-link ${currentPage==='investments'?'active':''}" onclick="navigate('investments')"><span class="nav-icon">📈</span> Investments</a>
+                        
+                        <div class="nav-title">Settings</div>
+                        <a class="nav-link ${currentPage==='notifications'?'active':''}" onclick="navigate('notifications')"><span class="nav-icon notification-badge">🔔</span> Notifications${notifs > 0 ? ` <span class="badge badge-frozen" style="margin-left:auto">${notifs}</span>` : ''}</a>
+                        <a class="nav-link ${currentPage==='profile'?'active':''}" onclick="navigate('profile')"><span class="nav-icon">⚙️</span> Profile</a>
+                        ` : `
+                        <div class="nav-title">Management</div>
+                        <a class="nav-link ${currentPage==='admin-customers'?'active':''}" onclick="navigate('admin-customers')"><span class="nav-icon">👥</span> Customers</a>
+                        <a class="nav-link ${currentPage==='admin-accounts'?'active':''}" onclick="navigate('admin-accounts')"><span class="nav-icon">🏦</span> All Accounts</a>
+                        <a class="nav-link ${currentPage==='admin-transactions'?'active':''}" onclick="navigate('admin-transactions')"><span class="nav-icon">💳</span> Transactions</a>
+                        <a class="nav-link ${currentPage==='admin-loans'?'active':''}" onclick="navigate('admin-loans')"><span class="nav-icon">🏠</span> Loan Approvals</a>
+                        <a class="nav-link ${currentPage==='admin-cards'?'active':''}" onclick="navigate('admin-cards')"><span class="nav-icon">💳</span> Card Approvals</a>
+                        <a class="nav-link ${currentPage==='admin-audit'?'active':''}" onclick="navigate('admin-audit')"><span class="nav-icon">🔒</span> Audit Logs</a>
+                        <a class="nav-link ${currentPage==='admin-fraud'?'active':''}" onclick="navigate('admin-fraud')"><span class="nav-icon">🚨</span> Fraud Alerts</a>
+                        `}
+                    </nav>
+                    <div class="user-section">
+                        <div class="user-info">
+                            <div class="avatar">${user.firstName[0].toUpperCase()}</div>
+                            <div>
+                                <div class="user-name">${user.firstName} ${user.lastName}</div>
+                                <div class="user-role">${user.role}</div>
+                            </div>
+                        </div>
+                        <a class="nav-link logout-link" onclick="logout()"><span class="nav-icon">🚪</span> Logout</a>
+                    </div>
+                </aside>
+                <main class="main-content">
+                    <div class="top-bar">
+                        <h1>${getPageTitle()}</h1>
+                        <div class="top-bar-right">
+                            <span style="color:var(--text-muted);font-size:0.85rem">${formatDateShort(new Date())}</span>
+                            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                                <span id="themeIcon">🌙 Dark Mode</span>
+                            </button>
+                        </div>
+                    </div>
+                    ${flash.message ? `<div class="alert alert-${flash.type}">${flash.message}</div>` : ''}
+                    <div id="pageContent"></div>
+                </main>
+            </div>`;
+        }
+
+        function getPageTitle() {
+            const titles = {
+                'dashboard': 'Dashboard', 'accounts': 'My Accounts', 'open-account': 'Open New Account',
+                'deposit': 'Deposit', 'withdraw': 'Withdraw', 'transfer': 'Transfer',
+                'beneficiaries': 'Beneficiaries', 'history': 'Transaction History', 'statement': 'Account Statement',
+                'bills': 'Pay Bills', 'recharge': 'Mobile Recharge',
+                'loans': 'Loans', 'emi-calculator': 'EMI Calculator', 'cards': 'Cards', 'request-card': 'Request Card',
+                'investments': 'Investments', 'notifications': 'Notifications', 'profile': 'Profile Settings',
+                'admin-customers': 'Customer Management', 'admin-accounts': 'All Accounts',
+                'admin-transactions': 'All Transactions', 'admin-loans': 'Loan Approvals',
+                'admin-cards': 'Card Approvals', 'admin-audit': 'Audit Logs', 'admin-fraud': 'Fraud Alerts'
+            };
+            return titles[currentPage] || 'Dashboard';
+        }
+
+        function renderPageContent() {
+            const content = document.getElementById('pageContent');
+            if (!content) return;
+            const renders = {
+                'dashboard': renderDashboard, 'accounts': renderAccounts, 'open-account': renderOpenAccount,
+                'deposit': renderDeposit, 'withdraw': renderWithdraw, 'transfer': renderTransfer,
+                'beneficiaries': renderBeneficiaries, 'history': renderHistory, 'statement': renderStatement,
+                'bills': renderBills, 'recharge': renderRecharge,
+                'loans': renderLoans, 'emi-calculator': renderEMICalculator, 'cards': renderCards, 'request-card': renderRequestCard,
+                'investments': renderInvestments, 'notifications': renderNotifications, 'profile': renderProfile,
+                'admin-customers': renderAdminCustomers, 'admin-accounts': renderAdminAccounts,
+                'admin-transactions': renderAdminTransactions, 'admin-loans': renderAdminLoans,
+                'admin-cards': renderAdminCards, 'admin-audit': renderAdminAudit, 'admin-fraud': renderFraudAlerts
+            };
+            content.innerHTML = (renders[currentPage] || renderDashboard)();
+        }
+
+        // Dashboard
+        function renderDashboard() {
+            const accounts = getUserAccounts();
+            const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+            const activeLoans = getUserLoans().filter(l => l.status === 'active').length;
+            const activeCards = getUserCards().filter(c => c.status === 'active').length;
+            const recentTxns = getUserTransactions(5);
+            const notifications = getUserNotifications().filter(n => !n.isRead).length;
+            const investments = getUserInvestments();
+            const totalInvested = investments.filter(i => i.type === 'fd').reduce((sum, i) => sum + i.amount, 0);
+
+            return `<div class="stats-grid">
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.1s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px;filter:drop-shadow(0 0 8px rgba(0, 245, 255, 0.4))">💰</div>
+                    <div class="stat-value" style="font-family:var(--font-display,monospace);font-size:1.8rem;font-weight:700;color:var(--neon-blue);text-shadow:0 0 20px rgba(0, 245, 255, 0.3);margin-bottom:4px">${formatCurrency(totalBalance)}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-weight:500">Total Balance</div>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.2s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px;filter:drop-shadow(0 0 8px rgba(0, 245, 255, 0.4))">🏦</div>
+                    <div class="stat-value" style="font-family:var(--font-display,monospace);font-size:1.8rem;font-weight:700;color:var(--neon-blue);text-shadow:0 0 20px rgba(0, 245, 255, 0.3);margin-bottom:4px">${accounts.length}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-weight:500">Accounts</div>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.3s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px;filter:drop-shadow(0 0 8px rgba(0, 245, 255, 0.4))">🏠</div>
+                    <div class="stat-value" style="font-family:var(--font-display,monospace);font-size:1.8rem;font-weight:700;color:var(--neon-blue);text-shadow:0 0 20px rgba(0, 245, 255, 0.3);margin-bottom:4px">${activeLoans}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-weight:500">Active Loans</div>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.4s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px;filter:drop-shadow(0 0 8px rgba(0, 245, 255, 0.4))">💳</div>
+                    <div class="stat-value" style="font-family:var(--font-display,monospace);font-size:1.8rem;font-weight:700;color:var(--neon-blue);text-shadow:0 0 20px rgba(0, 245, 255, 0.3);margin-bottom:4px">${activeCards}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-weight:500">Active Cards</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="glass-panel">
+                    <div class="section-header"><h2>💳 My Accounts</h2><button class="btn btn-neon btn-sm" onclick="navigate('open-account')">+ New Account</button></div>
+                    ${accounts.length === 0 ? '<div class="empty-state"><div class="icon">🏦</div><p>No accounts yet.</p></div>' : `<div class="grid-3">${accounts.slice(0, 3).map(acc => `
+                        <div class="banking-card float-animation" style="background:linear-gradient(135deg,#0d4037,#1a6b5a)">
+                            <div class="type">${acc.accountType.toUpperCase()} ACCOUNT</div>
+                            <div class="number">${acc.accountNumber}</div>
+                            <div style="display:flex;justify-content:space-between;align-items:flex-end">
+                                <div><div class="label">Balance</div><strong style="font-size:1.1rem">${formatCurrency(acc.balance)}</strong></div>
+                                <div><div class="label">Status</div><span class="badge badge-${acc.status === 'active' ? 'active' : 'frozen'}">${acc.status}</span></div>
+                            </div>
+                        </div>`).join('')}</div>`}
+                </div>
+                <div class="glass-panel">
+                    <div class="section-header"><h2>Quick Actions</h2></div>
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+                        <button class="btn btn-neon" onclick="navigate('deposit')">💰 Deposit</button>
+                        <button class="btn btn-danger" onclick="navigate('withdraw')">💸 Withdraw</button>
+                        <button class="btn btn-outline" onclick="navigate('transfer')">🔄 Transfer</button>
+                        <button class="btn btn-outline" onclick="navigate('bills')">📝 Pay Bills</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="glass-panel">
+                    <div class="section-header"><h2>Recent Transactions</h2><button class="btn btn-outline btn-sm" onclick="navigate('history')">View All</button></div>
+                    ${recentTxns.length === 0 ? '<p style="color:var(--text-muted)">No transactions yet.</p>' : `
+                    <table class="table">
+                        <thead><tr><th>Date</th><th>Type</th><th>Amount</th></tr></thead>
+                        <tbody>${recentTxns.map(t => `<tr>
+                            <td>${formatDateShort(t.createdAt)}</td>
+                            <td><span class="badge badge-${t.type.includes('in') || t.type === 'deposit' ? 'active' : (t.type.includes('out') || t.type === 'withdrawal' ? 'frozen' : 'info')}">${t.type.replace('_', ' ')}</span></td>
+                            <td class="${t.type.includes('in') || t.type === 'deposit' ? 'positive' : 'negative'}">${t.type.includes('in') || t.type === 'deposit' ? '+' : '-'}${formatCurrency(t.amount)}</td>
+                        </tr>`).join('')}</tbody>
+                    </table>`}
+                </div>
+                <div class="glass-panel">
+                    <div class="section-header"><h2>Notifications</h2><span class="badge badge-info">${notifications} new</span></div>
+                    ${getUserNotifications().slice(0, 4).map(n => `<div style="padding:12px 0;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;gap:12px">
+                        <span style="width:8px;height:8px;border-radius:50%;background:${n.type === 'success' ? 'var(--neon-green)' : n.type === 'error' ? 'var(--neon-red)' : 'var(--neon-blue)'}"></span>
+                        <div style="flex:1;font-size:0.85rem">${n.message}</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted)">${formatDateShort(n.createdAt)}</div>
+                    </div>`).join('') || '<p style="color:var(--text-muted)">No notifications.</p>'}
+                </div>
+            </div>`;
+        }
+
+        // Accounts
+        function renderAccounts() {
+            const accounts = getUserAccounts();
+            return `<div class="section-header"><h2>Your Bank Accounts</h2><button class="btn btn-primary" onclick="navigate('open-account')">+ Open New Account</button></div>
+            ${accounts.length === 0 ? `<div class="card"><div class="empty-state"><div class="icon">🏦</div><p>No accounts yet.</p><button class="btn btn-primary" onclick="navigate('open-account')">Open Account</button></div></div>` : 
+            `<div class="grid-2">${accounts.map(acc => `<div class="card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+                    <span class="badge badge-${acc.status === 'active' ? 'active' : 'frozen'}">${acc.status}</span>
+                    <span style="color:var(--text-muted);font-size:0.8rem">${Branches.find(b => b.id === acc.branchId)?.name || 'Main Branch'}</span>
+                </div>
+                <div class="bank-card">
+                    <div class="type">${acc.accountType} Account</div>
+                    <div class="number">${acc.accountNumber}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+                        <div>
+                            <div class="label">Balance</div>
+                            <div style="font-size:1.3rem;font-weight:700;color:var(--neon-green)">${formatCurrency(acc.balance)}</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="label">Daily Limit</div>
+                            <div style="font-size:0.9rem">${formatCurrency(acc.dailyLimit)}</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="color:var(--text-muted);font-size:0.75rem;margin-top:12px">Opened: ${formatDate(acc.createdAt)}</div>
+                <div class="action-btns">
+                    <button class="btn btn-success btn-sm" onclick="navigate('deposit')">Deposit</button>
+                    <button class="btn btn-outline btn-sm" onclick="navigate('withdraw')">Withdraw</button>
+                    <button class="btn btn-outline btn-sm" onclick="navigate('transfer')">Transfer</button>
+                    <button class="btn btn-outline btn-sm" onclick="currentPage='statement';render()">Statement</button>
+                </div>
+            </div>`).join('')}</div>`}`;
+        }
+
+        function renderOpenAccount() {
+            return `<div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:20px">✨ Open New Account</h3>
+                    <form id="openAccountForm">
+                        <div class="form-group">
+                            <label>Account Type</label>
+                            <select class="form-control" id="accType" required>
+                                <option value="savings">Savings Account</option>
+                                <option value="current">Current Account</option>
+                                <option value="salary">Salary Account</option>
+                                <option value="nri">NRI Account</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Branch</label>
+                            <select class="form-control" id="accBranch" required>
+                                ${Branches.map(b => `<option value="${b.id}">${b.name} (${b.code})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Initial Deposit (₹)</label>
+                            <input type="number" class="form-control" id="accDeposit" min="0" value="0" placeholder="Enter initial deposit amount">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Open Account</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:20px">📋 Account Types</h3>
+                    <div style="margin-bottom:16px;padding:16px;background:rgba(0,245,255,0.05);border-radius:12px">
+                        <div style="font-weight:600;color:var(--neon-blue)">Savings Account</div>
+                        <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px">Earn interest on your deposits with flexible withdrawals</div>
+                        <div style="font-size:0.75rem;color:var(--neon-green);margin-top:8px">Interest: 4% p.a.</div>
+                    </div>
+                    <div style="margin-bottom:16px;padding:16px;background:rgba(0,245,255,0.05);border-radius:12px">
+                        <div style="font-weight:600;color:var(--neon-blue)">Current Account</div>
+                        <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px">Ideal for businesses with unlimited transactions</div>
+                        <div style="font-size:0.75rem;color:var(--neon-yellow);margin-top:8px">Interest: 0% p.a.</div>
+                    </div>
+                    <div style="margin-bottom:16px;padding:16px;background:rgba(0,245,255,0.05);border-radius:12px">
+                        <div style="font-weight:600;color:var(--neon-blue)">Salary Account</div>
+                        <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px">Zero balance account for salaried employees</div>
+                        <div style="font-size:0.75rem;color:var(--neon-green);margin-top:8px">Interest: 4% p.a.</div>
+                    </div>
+                    <div style="padding:16px;background:rgba(0,245,255,0.05);border-radius:12px">
+                        <div style="font-weight:600;color:var(--neon-blue)">NRI Account</div>
+                        <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px">For Non-Resident Indians managing overseas finances</div>
+                        <div style="font-size:0.75rem;color:var(--neon-purple);margin-top:8px">Interest: 5% p.a.</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderDeposit() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            return `<div class="grid-2">
+                <div class="glass-panel">
+                    <h3 style="margin-bottom:6px">💰 Deposit Funds</h3>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px">Add money to your bank account</p>
+                    ${pendingError ? `<div class="alert alert-error">${pendingError}</div>` : ''}
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts. <a href="#" onclick="navigate('open-account');return false">Open an account</a> first.</p>` : `
+                    <form id="depositForm">
+                        <div class="form-group"><label>Select Account *</label>
+                            <select class="form-control" id="depAccount">${accounts.map(a => `<option value="${a.id}" data-balance="${a.balance}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select>
+                        </div>
+                        <div id="depAccountInfo" class="glass-panel" style="display:none;padding:16px;margin-bottom:20px;border-color:rgba(0,245,255,0.25)">
+                            <div style="display:flex;justify-content:space-between;align-items:center">
+                                <div><div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">Current Balance</div><div id="depCurrentBalance" style="font-weight:700;font-size:1.3rem;color:var(--neon-green)">₹0.00</div></div>
+                            </div>
+                        </div>
+                        <div class="form-group"><label>Deposit Method *</label>
+                            <select class="form-control" id="depMethod" required>
+                                <option value="cash">💵 Cash Deposit</option>
+                                <option value="cheque">📝 Cheque Deposit</option>
+                                <option value="online">🌐 Online Transfer (NEFT/IMPS)</option>
+                                <option value="upi">📱 UPI Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Amount (₹) *</label>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                                ${[1000, 5000, 10000, 25000, 50000].map(amt => `<button type="button" class="btn btn-outline btn-sm dep-quick-amt" data-amount="${amt}">₹${amt.toLocaleString()}</button>`).join('')}
+                            </div>
+                            <input type="number" class="form-control" id="depAmount" required min="1" step="0.01" placeholder="Enter deposit amount">
+                        </div>
+                        <div class="form-group"><label>Remarks / Description</label>
+                            <input type="text" class="form-control" id="depDesc" placeholder="e.g. Salary credit">
+                        </div>
+                        <button type="submit" class="btn btn-success btn-block btn-pulse">💰 Confirm Deposit</button>
+                    </form>`}
+                </div>
+                <div class="card-3d scroll-reveal">
+                    <div style="font-size:1.8rem;margin-bottom:12px">ℹ️</div>
+                    <h3 style="font-size:0.95rem;margin-bottom:12px;color:var(--text-primary)">Deposit Information</h3>
+                    <ul style="font-size:0.82rem;color:var(--text-secondary);padding-left:18px;line-height:2;">
+                        <li>Cash deposits are credited instantly</li>
+                        <li>Cheque deposits take 2-3 business days</li>
+                        <li>Online/UPI deposits are credited within minutes</li>
+                        <li>No limit on deposit amount</li>
+                    </ul>
+                </div>
+            </div>`;
+        }
+
+        function renderWithdraw() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            return `<div class="grid-2">
+                <div class="glass-panel">
+                    <h3 style="margin-bottom:6px">💸 Withdraw Funds</h3>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px">Withdraw money from your account</p>
+                    ${pendingError ? `<div class="alert alert-error">${pendingError}</div>` : ''}
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts. <a href="#" onclick="navigate('open-account');return false">Open an account</a> first.</p>` : `
+                    <form id="withdrawForm">
+                        <div class="form-group"><label>Select Account *</label>
+                            <select class="form-control" id="wdAccount">${accounts.map(a => `<option value="${a.id}" data-balance="${a.balance}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select>
+                        </div>
+                        <div id="wdAccountInfo" class="glass-panel" style="display:none;padding:16px;margin-bottom:20px">
+                            <div style="display:flex;justify-content:space-between;align-items:center">
+                                <div><div style="font-size:0.7rem;color:var(--text-muted)">Available Balance</div><div id="wdCurrentBalance" style="font-weight:700;font-size:1.3rem;color:var(--neon-green)">₹0.00</div></div>
+                            </div>
+                        </div>
+                        <div class="form-group"><label>Withdraw Method *</label>
+                            <select class="form-control" id="wdMethod" required>
+                                <option value="cash">💵 Cash Withdrawal</option>
+                                <option value="cheque">📝 Cheque Withdrawal</option>
+                                <option value="transfer">🔄 Bank Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Amount (₹) *</label>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                                ${[1000, 5000, 10000, 25000, 50000].map(amt => `<button type="button" class="btn btn-outline btn-sm wd-quick-amt" data-amount="${amt}">₹${amt.toLocaleString()}</button>`).join('')}
+                            </div>
+                            <input type="number" class="form-control" id="wdAmount" required min="1" step="0.01" placeholder="Enter withdrawal amount">
+                        </div>
+                        <div class="form-group"><label>Remarks / Description</label>
+                            <input type="text" class="form-control" id="wdDesc" placeholder="e.g. Personal expense">
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-block btn-pulse">💸 Confirm Withdrawal</button>
+                    </form>`}
+                </div>
+                <div class="card-3d scroll-reveal">
+                    <div style="font-size:1.8rem;margin-bottom:12px">🔒</div>
+                    <h3 style="font-size:0.95rem;margin-bottom:12px;color:var(--text-primary)">Withdrawal Information</h3>
+                    <ul style="font-size:0.82rem;color:var(--text-secondary);padding-left:18px;line-height:2;">
+                        <li>Cash withdrawals are instant</li>
+                        <li>Daily limit: ₹2,00,000</li>
+                        <li>Cheques clear in 1-2 business days</li>
+                        <li>Keep withdrawal receipts</li>
+                    </ul>
+                </div>
+            </div>`;
+        }
+
+        function renderTransfer() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            const beneficiaries = getUserBeneficiaries();
+            return `<div class="grid-2">
+                <div class="glass-panel">
+                    <h3 style="margin-bottom:6px">🔄 Fund Transfer</h3>
+                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:24px">Transfer money securely</p>
+                    ${pendingError ? `<div class="alert alert-error">${pendingError}</div>` : ''}
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts. <a href="#" onclick="navigate('open-account');return false">Open an account</a> first.</p>` : `
+                    <form id="transferForm">
+                        <div class="form-group"><label>Transfer Type *</label>
+                            <select class="form-control" id="tfType" required>
+                                <option value="internal">🏦 Internal Transfer (Within Smart Bank)</option>
+                                <option value="own">🔄 Between Own Accounts</option>
+                                <option value="neft">🏛️ NEFT Transfer</option>
+                                <option value="imps">⚡ IMPS Transfer (Instant)</option>
+                                <option value="rtgs">🏦 RTGS Transfer (₹2L+)</option>
+                                <option value="upi">📱 UPI Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>From Account</label>
+                            <select class="form-control" id="tfFrom">${accounts.map(a => `<option value="${a.id}" data-balance="${a.balance}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select>
+                        </div>
+                        <div id="tfFromInfo" class="glass-panel" style="display:none;padding:14px;margin-bottom:16px;">
+                            <div style="display:flex;justify-content:space-between;">
+                                <div><div style="font-size:0.68rem;color:var(--text-muted)">Available</div><div id="tfFromBalance" style="font-weight:700;font-size:1.1rem;color:var(--neon-green)">₹0</div></div>
+                                <div><div style="font-size:0.68rem;color:var(--text-muted)">Daily Limit</div><div style="font-weight:700;font-size:1.1rem;color:var(--neon-blue)">₹2,00,000</div></div>
+                            </div>
+                        </div>
+                        <div class="form-group"><label>To Account Number</label>
+                            <input type="text" class="form-control" id="tfTo" required placeholder="Enter recipient account number">
+                        </div>
+                        ${beneficiaries.length > 0 ? `<div class="form-group"><label>Or Select Beneficiary</label>
+                            <select class="form-control" id="tfBeneficiary" onchange="document.getElementById('tfTo').value=this.value">
+                                <option value="">-- Select --</option>
+                                ${beneficiaries.map(b => `<option value="${b.accountNumber}">${b.name} (${b.accountNumber})</option>`).join('')}
+                            </select>
+                        </div>` : ''}
+                        <div class="form-group"><label>Amount (₹)</label>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                                ${[500, 1000, 5000, 10000, 25000].map(amt => `<button type="button" class="btn btn-outline btn-sm quick-amt" data-amount="${amt}">₹${amt >= 1000 ? amt/1000 + 'K' : amt}</button>`).join('')}
+                            </div>
+                            <input type="number" class="form-control" id="tfAmount" required min="1" step="0.01" placeholder="Enter amount">
+                        </div>
+                        <div class="form-group"><label>Purpose</label>
+                            <select class="form-control" id="tfPurpose">
+                                <option value="">— Select Purpose —</option>
+                                <option value="family">👨‍👩‍👧 Family / Support</option>
+                                <option value="rent">🏠 Rent Payment</option>
+                                <option value="salary">💼 Salary</option>
+                                <option value="bills">📄 Bill Payment</option>
+                                <option value="other">📝 Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Description</label>
+                            <input type="text" class="form-control" id="tfDesc" placeholder="Transfer reference">
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block btn-pulse">🔄 Transfer Funds</button>
+                    </form>`}
+                </div>
+                <div>
+                    <div class="card-3d scroll-reveal" style="margin-bottom:20px;">
+                        <div style="font-size:1.8rem;margin-bottom:12px">⚡</div>
+                        <h3 style="font-size:0.95rem;margin-bottom:12px;color:var(--text-primary)">Transfer Modes</h3>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.8;">
+                            <div style="margin-bottom:8px;padding:8px 0;border-bottom:1px solid var(--glass-border)"><strong style="color:var(--neon-blue)">Internal</strong> — Instant, No charges</div>
+                            <div style="margin-bottom:8px;padding:8px 0;border-bottom:1px solid var(--glass-border)"><strong style="color:var(--neon-blue)">IMPS</strong> — Instant, 24/7, up to ₹5L</div>
+                            <div style="margin-bottom:8px;padding:8px 0;border-bottom:1px solid var(--glass-border)"><strong style="color:var(--neon-blue)">NEFT</strong> — Batches every 30 min</div>
+                            <div style="padding:8px 0"><strong style="color:var(--neon-blue)">UPI</strong> — Instant via VPA, up to ₹1L</div>
+                        </div>
+                    </div>
+                    <div class="card-3d scroll-reveal">
+                        <div style="font-size:1.8rem;margin-bottom:12px">🔒</div>
+                        <h3 style="font-size:0.95rem;margin-bottom:12px;color:var(--text-primary)">Security Notice</h3>
+                        <ul style="font-size:0.82rem;color:var(--text-secondary);padding-left:18px;line-height:2;">
+                            <li>Double-check account numbers</li>
+                            <li>Transfers are encrypted</li>
+                            <li>Report suspicious activity</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderBeneficiaries() {
+            const beneficiaries = getUserBeneficiaries();
+            return `<div class="section-header"><h2>Beneficiaries</h2><button class="btn btn-primary" onclick="document.getElementById('addBeneficiary').style.display='block'">+ Add Beneficiary</button></div>
+            <div id="addBeneficiary" class="card hidden" style="max-width:500px;margin-bottom:20px">
+                <h3 style="margin-bottom:20px">Add New Beneficiary</h3>
+                <form id="beneficiaryForm">
+                    <div class="form-group"><label>Beneficiary Name</label><input type="text" class="form-control" id="benName" required></div>
+                    <div class="form-group"><label>Account Number</label><input type="text" class="form-control" id="benAccount" required></div>
+                    <div class="form-group"><label>Bank Name</label><input type="text" class="form-control" id="benBank" required></div>
+                    <div class="form-group"><label>IFSC Code</label><input type="text" class="form-control" id="benIfsc" placeholder="Optional"></div>
+                    <div style="display:flex;gap:12px">
+                        <button type="submit" class="btn btn-primary">Add Beneficiary</button>
+                        <button type="button" class="btn btn-outline" onclick="document.getElementById('addBeneficiary').style.display='none'">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            ${beneficiaries.length === 0 ? `<div class="card"><div class="empty-state"><div class="icon">👥</div><p>No beneficiaries added yet.</p></div></div>` :
+            `<div class="grid-3">${beneficiaries.map(b => `<div class="card">
+                <div style="font-size:1.5rem;text-align:center;margin-bottom:12px">🏦</div>
+                <div style="text-align:center">
+                    <div style="font-weight:600;font-size:1.1rem">${b.name}</div>
+                    <div style="color:var(--text-muted);font-size:0.85rem;margin:8px 0">${b.bankName}</div>
+                    <div style="font-family:monospace;color:var(--neon-blue)">${b.accountNumber}</div>
+                    ${b.ifsc ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">IFSC: ${b.ifsc}</div>` : ''}
+                </div>
+                <button class="btn btn-primary btn-sm btn-block" style="margin-top:16px" onclick="document.getElementById('tfTo').value='${b.accountNumber}';navigate('transfer')">Transfer</button>
+            </div>`).join('')}</div>`}`;
+        }
+
+        function renderHistory() {
+            const txns = getUserTransactions(100);
+            return `<div class="card">
+                <div class="section-header"><h2>Transaction History</h2><button class="btn btn-outline btn-sm" onclick="currentPage='statement';render()">📄 Full Statement</button></div>
+                ${txns.length === 0 ? `<div class="empty-state"><div class="icon">📋</div><p>No transactions yet.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th><th>Balance</th><th>Reference</th></tr></thead>
+                    <tbody>${txns.map(t => `<tr>
+                        <td>${formatDate(t.createdAt)}</td>
+                        <td style="font-size:0.8rem">${t.accountNumber}</td>
+                        <td><span class="badge badge-${t.type.includes('in') || t.type === 'deposit' ? 'active' : (t.type.includes('out') || t.type === 'withdrawal' ? 'frozen' : 'info')}">${t.type.replace('_', ' ')}</span></td>
+                        <td class="${t.type.includes('in') || t.type === 'deposit' ? 'positive' : 'negative'}">${t.type.includes('in') || t.type === 'deposit' ? '+' : '-'}${formatCurrency(t.amount)}</td>
+                        <td>${formatCurrency(t.balanceAfter)}</td>
+                        <td style="font-family:monospace;font-size:0.75rem">${t.ref}</td>
+                    </tr>`).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderStatement() {
+            const accounts = getUserAccounts();
+            const account = accounts[0];
+            const txns = account ? getUserTransactions(100) : [];
+            
+            return `<div class="card">
+                <div class="section-header"><h2>Account Statement</h2></div>
+                <form id="statementForm" style="margin-bottom:20px">
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label>Account</label>
+                            <select class="form-control" id="stmtAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber}</option>`).join('')}</select>
+                        </div>
+                        <div class="form-group">
+                            <label>From Date</label>
+                            <input type="date" class="form-control" id="stmtFrom">
+                        </div>
+                        <div class="form-group">
+                            <label>To Date</label>
+                            <input type="date" class="form-control" id="stmtTo">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="alert('Statement generated!')">Generate Statement</button>
+                    <button type="button" class="btn btn-outline" onclick="alert('PDF Download - Coming Soon!')">Download PDF</button>
+                </form>
+                <div style="display:flex;gap:20px;margin-bottom:20px">
+                    <div class="card" style="flex:1;text-align:center;padding:16px">
+                        <div class="card-title">Total Credits</div>
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--neon-green)">${formatCurrency(txns.filter(t => t.type.includes('in') || t.type === 'deposit').reduce((sum, t) => sum + t.amount, 0))}</div>
+                    </div>
+                    <div class="card" style="flex:1;text-align:center;padding:16px">
+                        <div class="card-title">Total Debits</div>
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--neon-red)">${formatCurrency(txns.filter(t => t.type.includes('out') || t.type === 'withdrawal').reduce((sum, t) => sum + t.amount, 0))}</div>
+                    </div>
+                </div>
+                ${txns.length === 0 ? `<div class="empty-state"><div class="icon">📄</div><p>No transactions.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+                    <tbody>${txns.map(t => `<tr>
+                        <td>${formatDateShort(t.createdAt)}</td>
+                        <td style="font-size:0.85rem">${t.description || t.type}</td>
+                        <td class="negative">${(t.type.includes('out') || t.type === 'withdrawal') ? formatCurrency(t.amount) : '-'}</td>
+                        <td class="positive">${(t.type.includes('in') || t.type === 'deposit') ? formatCurrency(t.amount) : '-'}</td>
+                        <td>${formatCurrency(t.balanceAfter)}</td>
+                    </tr>`).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderBills() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            return `<div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:20px">📝 Pay Bills</h3>
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts.</p>` : `
+                    <form id="billForm">
+                        <div class="form-group"><label>Bill Type</label>
+                            <select class="form-control" id="billType" required>
+                                ${Object.entries(BillCategories).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Consumer/Bill Number</label>
+                            <input type="text" class="form-control" id="billNumber" required placeholder="Enter consumer number">
+                        </div>
+                        <div class="form-group"><label>Amount (₹)</label>
+                            <input type="number" class="form-control" id="billAmount" required min="1" placeholder="Enter amount">
+                        </div>
+                        <div class="form-group"><label>Pay From Account</label>
+                            <select class="form-control" id="billAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Pay Bill</button>
+                    </form>`}
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:20px">Recent Bill Payments</h3>
+                    ${getUserBills().length === 0 ? `<p style="color:var(--text-muted)">No bill payments yet.</p>` : `
+                    <table class="table">
+                        <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Reference</th></tr></thead>
+                        <tbody>${getUserBills().map(b => `<tr>
+                            <td>${formatDateShort(b.paidAt)}</td>
+                            <td>${BillCategories[b.billType] || b.billType}</td>
+                            <td class="negative">${formatCurrency(b.amount)}</td>
+                            <td style="font-family:monospace;font-size:0.8rem">${b.ref}</td>
+                        </tr>`).join('')}</tbody>
+                    </table>`}
+                </div>
+            </div>`;
+        }
+
+        function renderRecharge() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            return `<div class="card" style="max-width:500px">
+                <h3 style="margin-bottom:20px">📱 Mobile Recharge</h3>
+                ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts.</p>` : `
+                <form id="rechargeForm">
+                    <div class="form-group"><label>Mobile Number</label>
+                        <input type="tel" class="form-control" id="rechNumber" required placeholder="Enter mobile number" pattern="[0-9]{10}">
+                    </div>
+                    <div class="form-group"><label>Operator</label>
+                        <select class="form-control" id="rechOperator">
+                            <option value="jio">Jio</option>
+                            <option value="airtel">Airtel</option>
+                            <option value="vi">Vi</option>
+                            <option value="bsnl">BSNL</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Amount (₹)</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                            ${[149, 199, 299, 399, 499, 599, 999].map(amt => `<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('rechAmount').value=${amt}">${amt}</button>`).join('')}
+                        </div>
+                        <input type="number" class="form-control" id="rechAmount" required min="10" placeholder="Or enter custom amount">
+                    </div>
+                    <div class="form-group"><label>Pay From Account</label>
+                        <select class="form-control" id="rechAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Recharge</button>
+                </form>`}
+            </div>`;
+        }
+
+        function renderLoans() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            const loans = getUserLoans();
+            return `<div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:20px">🏠 Apply for Loan</h3>
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts. <a href="#" onclick="navigate('open-account');return false">Open an account</a> first.</p>` : `
+                    <form id="loanForm">
+                        <div class="form-group"><label>Loan Type</label>
+                            <select class="form-control" id="loanType">
+                                <option value="personal">Personal Loan (10.5% p.a.)</option>
+                                <option value="home">Home Loan (8.5% p.a.)</option>
+                                <option value="vehicle">Vehicle Loan (9.5% p.a.)</option>
+                                <option value="education">Education Loan (9.0% p.a.)</option>
+                                <option value="business">Business Loan (12.0% p.a.)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Account</label>
+                            <select class="form-control" id="loanAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber}</option>`).join('')}</select>
+                        </div>
+                        <div class="form-group"><label>Amount (₹)</label>
+                            <input type="number" class="form-control" id="loanAmount" required min="10000" step="1000" placeholder="Enter loan amount">
+                        </div>
+                        <div class="form-group"><label>Tenure (Months)</label>
+                            <select class="form-control" id="loanTenure">
+                                <option value="12">12 Months</option>
+                                <option value="24">24 Months</option>
+                                <option value="36">36 Months</option>
+                                <option value="48">48 Months</option>
+                                <option value="60">60 Months</option>
+                                <option value="84">84 Months</option>
+                                <option value="120">120 Months</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Apply Now</button>
+                    </form>
+                    <div style="margin-top:16px"><a href="#" onclick="navigate('emi-calculator');return false">🧮 Calculate EMI before applying</a></div>`}
+                </div>
+                <div>
+                    <h3 style="margin-bottom:20px">Your Loans</h3>
+                    ${loans.length === 0 ? `<div class="card"><div class="empty-state"><div class="icon">🏠</div><p>No loan applications.</p></div></div>` : loans.map(loan => {
+                        const progress = loan.totalPayable > 0 ? (loan.amountPaid / loan.totalPayable * 100).toFixed(0) : 0;
+                        return `<div class="card" style="margin-bottom:16px">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+                                <span class="badge badge-${loan.status === 'approved' || loan.status === 'active' ? 'active' : loan.status === 'rejected' ? 'frozen' : 'pending'}">${loan.status}</span>
+                                <span style="color:var(--text-muted);font-size:0.8rem">${loan.loanType}</span>
+                            </div>
+                            <div style="font-size:1.2rem;font-weight:700;color:var(--neon-blue)">${formatCurrency(loan.amount)}</div>
+                            <div style="color:var(--text-muted);font-size:0.8rem;margin:8px 0">Rate: ${loan.interestRate}% | Tenure: ${loan.tenureMonths} months</div>
+                            ${loan.emi ? `<div style="color:var(--neon-green);font-size:0.9rem">EMI: ${formatCurrency(loan.emi)}/month</div>` : ''}
+                            <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+                            <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);margin-top:4px">
+                                <span>Paid: ${formatCurrency(loan.amountPaid)}</span>
+                                <span>${progress}%</span>
+                            </div>
+                            ${loan.status === 'approved' || loan.status === 'active' ? `<button class="btn btn-success btn-sm btn-block" style="margin-top:12px" onclick="if(payLoanEMI('${loan.id}'))render()">Pay EMI</button>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>`;
+        }
+
+        function renderEMICalculator() {
+            return `<div class="grid-2">
+                <div class="glass-panel">
+                    <h3 style="margin-bottom:20px">🧮 EMI Calculator</h3>
+                    <form id="emiForm">
+                        <div class="form-group"><label>Loan Amount (₹)</label>
+                            <input type="number" class="form-control" id="emiPrincipal" min="1000" value="500000">
+                        </div>
+                        <div class="form-group"><label>Annual Interest Rate (%)</label>
+                            <input type="number" class="form-control" id="emiRate" min="0.1" step="0.1" value="10">
+                        </div>
+                        <div class="form-group"><label>Tenure (months)</label>
+                            <input type="number" class="form-control" id="emiTenure" min="1" value="24">
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block">Calculate EMI</button>
+                    </form>
+                    <div id="emiResult"></div>
+                </div>
+                <div class="glass-panel">
+                    <h3 style="margin-bottom:20px">📈 Maturity Calculator</h3>
+                    <form id="maturityForm">
+                        <div class="form-group"><label>Investment Type</label>
+                            <select class="form-control" id="matType">
+                                <option value="fd">Fixed Deposit (FD)</option>
+                                <option value="rd">Recurring Deposit (RD)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label id="matAmountLabel">Amount (₹)</label>
+                            <input type="number" class="form-control" id="matAmount" value="100000" min="1000">
+                        </div>
+                        <div class="form-group"><label>Annual Interest Rate (%)</label>
+                            <input type="number" class="form-control" id="matRate" value="7" min="0.1" step="0.1">
+                        </div>
+                        <div class="form-group"><label>Tenure (months)</label>
+                            <input type="number" class="form-control" id="matTenure" value="12" min="1">
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block">Calculate Maturity</button>
+                    </form>
+                    <div id="maturityResult"></div>
+                </div>
+            </div>`;
+        }
+
+        function renderCards() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            const cards = getUserCards();
+            return `<div class="section-header"><h2>💳 My Cards</h2><button class="btn btn-neon" onclick="navigate('request-card')">+ Request Card</button></div>
+            ${cards.length === 0 ? `<div class="glass-panel"><div class="empty-state"><div class="icon">💳</div><p>No cards yet.</p><button class="btn btn-neon" onclick="navigate('request-card')">Request Card</button></div></div>` : 
+            `<div class="grid-3">${cards.map(card => `<div class="card-3d">
+                <div class="bank-card" style="background:linear-gradient(135deg, ${card.cardType === 'credit' ? '#1a1a4d, #2d2d7a' : '#0d4037, #1a6b5a'})">
+                    <div class="type">${card.cardType.toUpperCase()} CARD</div>
+                    <div class="number">${card.cardNumber}</div>
+                    <div style="display:flex;justify-content:space-between">
+                        <div>
+                            <div class="label">CVV</div>
+                            <div style="font-size:0.9rem">${card.cvv}</div>
+                        </div>
+                        <div>
+                            <div class="label">Expires</div>
+                            <div style="font-size:0.9rem">${new Date(card.expiryDate).toLocaleDateString('en-IN', {month:'2-digit',year:'2-digit'})}</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+                    <span class="badge badge-${card.status === 'active' ? 'active' : card.status === 'blocked' ? 'frozen' : 'pending'}">${card.status}</span>
+                    ${card.status === 'active' ? `<button class="btn btn-danger btn-xs" onclick="toggleCard('${card.id}', 'blocked')">🚫 Block</button>` : card.status === 'blocked' ? `<button class="btn btn-success btn-xs" onclick="toggleCard('${card.id}', 'active')">✅ Unblock</button>` : ''}
+                </div>
+                ${card.creditLimit ? `<div style="color:var(--text-muted);font-size:0.75rem;margin-top:8px">Credit Limit: ${formatCurrency(card.creditLimit)}</div>` : ''}
+            </div>`).join('')}</div>`}
+            <div class="glass-panel" style="margin-top:20px">
+                <h3 style="margin-bottom:16px">Card Benefits</h3>
+                <div class="grid-3">
+                    <div style="text-align:center;padding:16px">
+                        <div style="font-size:2rem;margin-bottom:8px">🛡️</div>
+                        <div style="font-weight:600;margin-bottom:4px">Secure Transactions</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">256-bit encryption</div>
+                    </div>
+                    <div style="text-align:center;padding:16px">
+                        <div style="font-size:2rem;margin-bottom:8px">🌍</div>
+                        <div style="font-weight:600;margin-bottom:4px">Worldwide Acceptance</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">Use anywhere globally</div>
+                    </div>
+                    <div style="text-align:center;padding:16px">
+                        <div style="font-size:2rem;margin-bottom:8px">💰</div>
+                        <div style="font-weight:600;margin-bottom:4px">Cashback Rewards</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">Earn on every spend</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderRequestCard() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            return `<div class="grid-2">
+                <div class="glass-panel" style="max-width:520px">
+                    <h2 style="margin-bottom:20px">💳 Request New Card</h2>
+                    ${accounts.length === 0 ? `<div class="empty-state"><p>No active accounts.</p><button class="btn btn-neon" onclick="navigate('open-account')">Open Account</button></div>` : `
+                    <form id="cardForm">
+                        <div class="form-group">
+                            <label>Card Type *</label>
+                            <select class="form-control" id="cardType">
+                                <option value="debit">💳 Debit Card</option>
+                                <option value="credit">💰 Credit Card</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Link to Account *</label>
+                            <select class="form-control" id="cardAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber} (${a.accountType})</option>`).join('')}</select>
+                        </div>
+                        <div class="form-group">
+                            <label>Card Design</label>
+                            <select class="form-control" id="cardDesign">
+                                <option value="classic">🎨 Classic</option>
+                                <option value="premium">✨ Premium</option>
+                                <option value="metal">🪙 Metal</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-block btn-pulse">💳 Request Card</button>
+                    </form>`}
+                </div>
+                <div class="card-3d">
+                    <h3 style="margin-bottom:16px">Card Features</h3>
+                    <div style="font-size:0.85rem;color:var(--text-secondary);line-height:2">
+                        <div style="margin-bottom:12px;padding:12px;background:var(--bg-glass);border-radius:8px">
+                            <strong style="color:var(--neon-blue)">Debit Card</strong>
+                            <ul style="margin-top:8px;padding-left:20px">
+                                <li>Direct access to your savings</li>
+                                <li>Daily withdrawal limit: ₹50,000</li>
+                                <li>Purchase limit: ₹2,00,000</li>
+                            </ul>
+                        </div>
+                        <div style="padding:12px;background:var(--bg-glass);border-radius:8px">
+                            <strong style="color:var(--neon-purple)">Credit Card</strong>
+                            <ul style="margin-top:8px;padding-left:20px">
+                                <li>Credit limit up to ₹5,00,000</li>
+                                <li>Interest-free period: 45 days</li>
+                                <li>Reward points on every transaction</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderInvestments() {
+            const accounts = getUserAccounts().filter(a => a.status === 'active');
+            const investments = getUserInvestments();
+            const fds = investments.filter(i => i.type === 'fd');
+            const rds = investments.filter(i => i.type === 'rd');
+            const totalFD = fds.reduce((sum, i) => sum + i.amount, 0);
+            const totalMaturity = investments.reduce((sum, i) => sum + i.maturityAmount, 0);
+
+            return `<div class="stats-grid">
+                <div class="card"><div class="card-icon">📈</div><div class="card-title">Total FD Invested</div><div class="card-value">${formatCurrency(totalFD)}</div></div>
+                <div class="card"><div class="card-icon">💎</div><div class="card-title">Total Maturity Value</div><div class="card-value">${formatCurrency(totalMaturity)}</div></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:20px">📈 Fixed Deposit</h3>
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts.</p>` : `
+                    <form id="fdForm">
+                        <div class="form-group"><label>Account</label><select class="form-control" id="fdAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber} - ${formatCurrency(a.balance)}</option>`).join('')}</select></div>
+                        <div class="form-group"><label>Amount (₹)</label><input type="number" class="form-control" id="fdAmount" required min="1000" step="100"></div>
+                        <div class="form-group"><label>Tenure</label>
+                            <select class="form-control" id="fdTenure">
+                                <option value="6">6 Months</option><option value="12">12 Months</option><option value="24">24 Months</option>
+                                <option value="36">36 Months</option><option value="60">60 Months</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Interest Rate (% p.a.)</label><input type="number" class="form-control" id="fdRate" step="0.1" value="6.5"></div>
+                        <button type="submit" class="btn btn-primary btn-block">Create FD</button>
+                    </form>`}
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:20px">📈 Recurring Deposit</h3>
+                    ${accounts.length === 0 ? `<p style="color:var(--text-muted)">No active accounts.</p>` : `
+                    <form id="rdForm">
+                        <div class="form-group"><label>Account</label><select class="form-control" id="rdAccount">${accounts.map(a => `<option value="${a.id}">${a.accountNumber}</option>`).join('')}</select></div>
+                        <div class="form-group"><label>Monthly Amount (₹)</label><input type="number" class="form-control" id="rdAmount" required min="100" step="100"></div>
+                        <div class="form-group"><label>Tenure</label>
+                            <select class="form-control" id="rdTenure">
+                                <option value="12">12 Months</option><option value="24">24 Months</option><option value="36">36 Months</option>
+                                <option value="60">60 Months</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Interest Rate (% p.a.)</label><input type="number" class="form-control" id="rdRate" step="0.1" value="6.5"></div>
+                        <button type="submit" class="btn btn-primary btn-block">Create RD</button>
+                    </form>`}
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:20px">
+                <div>
+                    <h3 style="margin-bottom:16px">Your Fixed Deposits</h3>
+                    ${fds.length === 0 ? `<div class="card"><p style="color:var(--text-muted);text-align:center">No FDs.</p></div>` : fds.map(fd => `<div class="card" style="margin-bottom:12px">
+                        <div style="display:flex;justify-content:space-between"><span style="font-weight:600">${formatCurrency(fd.amount)}</span><span class="badge badge-${fd.status}">${fd.status}</span></div>
+                        <div style="color:var(--text-muted);font-size:0.8rem;margin:8px 0">${fd.interestRate}% | ${fd.tenureMonths} months</div>
+                        <div style="color:var(--neon-green)">Maturity: ${formatCurrency(fd.maturityAmount)}</div>
+                        <div style="color:var(--text-muted);font-size:0.75rem">Matures: ${formatDate(fd.maturityDate)}</div>
+                    </div>`).join('')}
+                </div>
+                <div>
+                    <h3 style="margin-bottom:16px">Your Recurring Deposits</h3>
+                    ${rds.length === 0 ? `<div class="card"><p style="color:var(--text-muted);text-align:center">No RDs.</p></div>` : rds.map(rd => `<div class="card" style="margin-bottom:12px">
+                        <div style="display:flex;justify-content:space-between"><span style="font-weight:600">${formatCurrency(rd.monthlyAmount)}/month</span><span class="badge badge-${rd.status}">${rd.status}</span></div>
+                        <div style="color:var(--text-muted);font-size:0.8rem;margin:8px 0">${rd.interestRate}% | ${rd.tenureMonths} months</div>
+                        <div style="color:var(--neon-green)">Maturity: ${formatCurrency(rd.maturityAmount)}</div>
+                        <div style="color:var(--text-muted);font-size:0.75rem">Matures: ${formatDate(rd.maturityDate)}</div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        function renderNotifications() {
+            const notifs = getUserNotifications();
+            return `<div class="card">
+                <div class="section-header"><h2>Notifications</h2></div>
+                ${notifs.length === 0 ? `<div class="empty-state"><div class="icon">🔔</div><p>No notifications.</p></div>` : notifs.map(n => `<div style="padding:16px;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;gap:16px;${n.isRead ? 'opacity:0.6' : ''}">
+                    <span style="width:12px;height:12px;border-radius:50%;background:${n.type === 'success' ? 'var(--neon-green)' : n.type === 'error' ? 'var(--neon-red)' : 'var(--neon-blue)'}"></span>
+                    <div style="flex:1">
+                        <div style="font-size:0.95rem;margin-bottom:4px">${n.message}</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted)">${formatDate(n.createdAt)}</div>
+                    </div>
+                    ${!n.isRead ? `<button class="btn btn-outline btn-xs" onclick="markNotificationRead('${n.id}');render()">Mark Read</button>` : ''}
+                </div>`).join('')}
+            </div>`;
+        }
+
+        function renderProfile() {
+            const user = getCurrentUser();
+            return `<div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:20px">Profile Information</h3>
+                    <form id="profileForm">
+                        <div class="form-group"><label>First Name</label><input type="text" class="form-control" id="profileFirstName" value="${user.firstName}"></div>
+                        <div class="form-group"><label>Last Name</label><input type="text" class="form-control" id="profileLastName" value="${user.lastName}"></div>
+                        <div class="form-group"><label>Email</label><input type="email" class="form-control" id="profileEmail" value="${user.email}" disabled></div>
+                        <div class="form-group"><label>Phone</label><input type="tel" class="form-control" id="profilePhone" value="${user.phone || ''}"></div>
+                        <div class="form-group"><label>Address</label><textarea class="form-control" id="profileAddress" rows="2">${user.address || ''}</textarea></div>
+                        <button type="button" class="btn btn-primary" onclick="showFlash('success', 'Profile updated!')">Update Profile</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:20px">Change Password</h3>
+                    <form id="passwordForm">
+                        <div class="form-group"><label>Current Password</label><input type="password" class="form-control" id="currentPwd" required></div>
+                        <div class="form-group"><label>New Password</label><input type="password" class="form-control" id="newPwd" required minlength="6"></div>
+                        <div class="form-group"><label>Confirm Password</label><input type="password" class="form-control" id="confirmPwd" required></div>
+                        <button type="button" class="btn btn-primary" onclick="showFlash('success', 'Password changed!')">Change Password</button>
+                    </form>
+                </div>
+            </div>`;
+        }
+
+        // Admin Dashboard
+        function renderAdminDashboard() {
+            const customers = getAllUsers();
+            const accounts = getAllAccounts();
+            const txns = getAllTransactions();
+            const loans = getAllLoans();
+            const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+            const pendingLoans = loans.filter(l => l.status === 'pending').length;
+            const alerts = getFraudAlerts();
+            generateFraudAlerts();
+            
+            return `<div class="stats-grid">
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.1s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px">👥</div>
+                    <div class="stat-value" style="font-family:monospace;font-size:1.8rem;font-weight:700;color:var(--neon-blue)">${customers.length}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary)">Total Customers</div>
+                    <span class="stat-trend" style="background:rgba(0,255,136,0.12);color:var(--neon-green);position:absolute;top:16px;right:20px;font-size:0.75rem;padding:4px 10px;border-radius:20px;font-weight:600">↑ Growing</span>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.2s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px">🏦</div>
+                    <div class="stat-value" style="font-family:monospace;font-size:1.8rem;font-weight:700;color:var(--neon-blue)">${accounts.length}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary)">Total Accounts</div>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.3s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px">💰</div>
+                    <div class="stat-value" style="font-family:monospace;font-size:1.5rem;font-weight:700;color:var(--neon-green)">${formatCurrency(totalBalance)}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary)">Total Deposits</div>
+                </div>
+                <div class="card-3d stat-card" style="animation:floatIn 0.5s ease-out 0.4s both">
+                    <div class="stat-icon" style="font-size:2.2rem;margin-bottom:12px">📋</div>
+                    <div class="stat-value" style="font-family:monospace;font-size:1.8rem;font-weight:700;color:var(--neon-blue)">${txns.length}</div>
+                    <div class="stat-label" style="font-size:0.8rem;color:var(--text-secondary)">Transactions</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="glass-panel">
+                    <div class="section-header">
+                        <h2>⏳ Pending Approvals</h2>
+                    </div>
+                    <div class="grid-2" style="gap:12px">
+                        <div style="padding:16px;background:var(--bg-glass);border-radius:12px;text-align:center">
+                            <div style="font-size:2rem;font-weight:700;color:var(--neon-yellow)">${pendingLoans}</div>
+                            <div style="font-size:0.8rem;color:var(--text-muted)">Pending Loans</div>
+                        </div>
+                        <div style="padding:16px;background:var(--bg-glass);border-radius:12px;text-align:center">
+                            <div style="font-size:2rem;font-weight:700;color:var(--neon-red)">${alerts.filter(a => a.status === 'pending').length}</div>
+                            <div style="font-size:0.8rem;color:var(--text-muted)">Fraud Alerts</div>
+                        </div>
+                    </div>
+                    ${pendingLoans > 0 ? `<button class="btn btn-neon btn-block" style="margin-top:16px" onclick="navigate('admin-loans')">Review Loans</button>` : ''}
+                </div>
+                <div class="glass-panel">
+                    <div class="section-header">
+                        <h2>📋 Recent Transactions</h2>
+                        <button class="btn btn-outline btn-sm" onclick="navigate('admin-transactions')">View All</button>
+                    </div>
+                    ${txns.slice(0, 5).length === 0 ? '<p style="color:var(--text-muted)">No transactions.</p>' : `
+                    <table class="table">
+                        <thead><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th></tr></thead>
+                        <tbody>${txns.slice(0, 5).map(t => {
+                            const user = accounts.find(a => a.accountNumber === t.accountNumber);
+                            return `<tr>
+                                <td style="font-size:0.8rem">${formatDateShort(t.createdAt)}</td>
+                                <td style="font-size:0.8rem">${t.accountNumber}</td>
+                                <td><span class="badge badge-${t.type.includes('in') || t.type === 'deposit' ? 'active' : 'info'}">${t.type}</span></td>
+                                <td class="${t.type.includes('in') || t.type === 'deposit' ? 'positive' : 'negative'}" style="font-weight:600">${t.type.includes('in') || t.type === 'deposit' ? '+' : '-'}${formatCurrency(t.amount)}</td>
+                            </tr>`;
+                        }).join('')}</tbody>
+                    </table>`}
+                </div>
+            </div>`;
+        }
+
+        // Admin Pages
+        function renderAdminCustomers() {
+            const customers = getAllUsers();
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>👥 All Customers</h2>
+                    <span class="badge badge-info">${customers.length} Total</span>
+                </div>
+                ${customers.length === 0 ? `<div class="empty-state"><div class="icon">👥</div><p>No customers.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Joined</th><th>Accounts</th><th>Actions</th></tr></thead>
+                    <tbody>${customers.map(c => {
+                        const accCount = getDB(DB_KEYS.accounts).filter(a => a.userId === c.id).length;
+                        return `<tr>
+                            <td><strong>${c.firstName} ${c.lastName}</strong></td>
+                            <td>${c.email}</td>
+                            <td>${c.phone || '-'}</td>
+                            <td><span class="badge badge-${c.isActive ? 'active' : 'frozen'}">${c.isActive ? 'Active' : 'Inactive'}</span></td>
+                            <td>${formatDateShort(c.createdAt)}</td>
+                            <td>${accCount}</td>
+                            <td><button class="btn btn-sm ${c.isActive ? 'btn-danger' : 'btn-success'}" onclick="toggleUserStatus('${c.id}')">${c.isActive ? '🚫 Deactivate' : '✅ Activate'}</button></td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderAdminAccounts() {
+            const accounts = getAllAccounts();
+            const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>🏦 All Accounts</h2>
+                    <span class="badge badge-info">${accounts.length} Accounts</span>
+                </div>
+                <div class="grid-3" style="margin-bottom:20px">
+                    <div style="text-align:center;padding:16px;background:var(--bg-glass);border-radius:12px">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--neon-blue)">${accounts.length}</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">Total Accounts</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:var(--bg-glass);border-radius:12px">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--neon-green)">${formatCurrency(totalBalance)}</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">Total Balance</div>
+                    </div>
+                    <div style="text-align:center;padding:16px;background:var(--bg-glass);border-radius:12px">
+                        <div style="font-size:1.5rem;font-weight:700;color:var(--neon-red)">${accounts.filter(a => a.status === 'frozen').length}</div>
+                        <div style="font-size:0.8rem;color:var(--text-muted)">Frozen</div>
+                    </div>
+                </div>
+                ${accounts.length === 0 ? `<div class="empty-state"><div class="icon">🏦</div><p>No accounts.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Account No</th><th>Customer</th><th>Type</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>${accounts.map(a => {
+                        const user = getDB(DB_KEYS.users).find(u => u.id === a.userId);
+                        return `<tr>
+                            <td style="font-family:monospace;font-weight:600">${a.accountNumber}</td>
+                            <td>${user?.firstName || '-'} ${user?.lastName || ''}</td>
+                            <td><span class="badge badge-info">${a.accountType}</span></td>
+                            <td class="${a.balance >= 0 ? 'positive' : 'negative'}" style="font-weight:600">${formatCurrency(a.balance)}</td>
+                            <td><span class="badge badge-${a.status === 'active' ? 'active' : 'frozen'}">${a.status}</span></td>
+                            <td><button class="btn btn-sm ${a.status === 'frozen' ? 'btn-success' : 'btn-warning'}" onclick="freezeAccount('${a.id}')">${a.status === 'frozen' ? '✅ Unfreeze' : '🚫 Freeze'}</button></td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderAdminTransactions() {
+            const txns = getAllTransactions();
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>📋 All Transactions</h2>
+                    <span class="badge badge-info">${txns.length} Transactions</span>
+                </div>
+                ${txns.length === 0 ? `<div class="empty-state"><div class="icon">📋</div><p>No transactions yet.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Date</th><th>Account</th><th>Type</th><th>Amount</th><th>Balance</th><th>Reference</th></tr></thead>
+                    <tbody>${txns.slice(0, 100).map(t => `<tr>
+                        <td style="font-size:0.8rem">${formatDate(t.createdAt)}</td>
+                        <td style="font-size:0.8rem;font-family:monospace">${t.accountNumber}</td>
+                        <td><span class="badge badge-${t.type.includes('in') || t.type === 'deposit' ? 'active' : (t.type.includes('out') || t.type === 'withdrawal' ? 'frozen' : 'info')}">${t.type.replace('_', ' ')}</span></td>
+                        <td class="${t.type.includes('in') || t.type === 'deposit' ? 'positive' : 'negative'}" style="font-weight:600">${t.type.includes('in') || t.type === 'deposit' ? '+' : '-'}${formatCurrency(t.amount)}</td>
+                        <td>${formatCurrency(t.balanceAfter)}</td>
+                        <td style="font-family:monospace;font-size:0.75rem">${t.ref}</td>
+                    </tr>`).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderAdminLoans() {
+            const loans = getAllLoans();
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>🏠 Loan Approvals</h2>
+                    <span class="badge badge-pending">${loans.filter(l => l.status === 'pending').length} Pending</span>
+                </div>
+                ${loans.length === 0 ? `<div class="empty-state"><div class="icon">🏠</div><p>No loan applications.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Customer</th><th>Type</th><th>Amount</th><th>EMI</th><th>Status</th><th>Applied</th><th>Actions</th></tr></thead>
+                    <tbody>${loans.map(l => {
+                        const user = getDB(DB_KEYS.users).find(u => u.id === l.userId);
+                        return `<tr>
+                            <td><strong>${user?.firstName || '-'} ${user?.lastName || ''}</strong></td>
+                            <td><span class="badge badge-info">${l.loanType}</span></td>
+                            <td style="font-weight:600;color:var(--neon-blue)">${formatCurrency(l.amount)}</td>
+                            <td>${l.emi ? formatCurrency(l.emi) : '-'}</td>
+                            <td><span class="badge badge-${l.status === 'approved' || l.status === 'active' ? 'active' : l.status === 'rejected' ? 'frozen' : 'pending'}">${l.status}</span></td>
+                            <td>${formatDateShort(l.appliedAt)}</td>
+                            <td>${l.status === 'pending' ? `<button class="btn btn-success btn-xs" onclick="approveLoan('${l.id}')">✅ Approve</button> <button class="btn btn-danger btn-xs" onclick="rejectLoan('${l.id}')">❌ Reject</button>` : '-'}</td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderAdminCards() {
+            const cards = getAllCards();
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>💳 Card Approvals</h2>
+                    <span class="badge badge-pending">${cards.filter(c => c.status === 'requested').length} Pending</span>
+                </div>
+                ${cards.length === 0 ? `<div class="empty-state"><div class="icon">💳</div><p>No card requests.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Customer</th><th>Type</th><th>Card Number</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>
+                    <tbody>${cards.map(c => {
+                        const user = getDB(DB_KEYS.users).find(u => u.id === c.userId);
+                        return `<tr>
+                            <td>${user?.firstName || '-'} ${user?.lastName || ''}</td>
+                            <td><span class="badge badge-info">${c.cardType}</span></td>
+                            <td style="font-family:monospace">${c.cardNumber}</td>
+                            <td><span class="badge badge-${c.status === 'active' ? 'active' : c.status === 'blocked' ? 'frozen' : 'pending'}">${c.status}</span></td>
+                            <td>${formatDateShort(c.requestedAt)}</td>
+                            <td>${c.status === 'requested' ? `<button class="btn btn-success btn-xs" onclick="approveCard('${c.id}')">✅ Approve</button>` : '-'}</td>
+                        </tr>`;
+                    }).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderAdminAudit() {
+            const logs = getAuditLogs();
+            return `<div class="glass-panel">
+                <h3 style="margin-bottom:20px">🔒 Audit Logs</h3>
+                ${logs.length === 0 ? `<div class="empty-state"><div class="icon">🔒</div><p>No audit logs yet.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Date/Time</th><th>User</th><th>Action</th><th>Entity</th><th>IP</th></tr></thead>
+                    <tbody>${logs.map(log => `<tr>
+                        <td>${formatDate(log.createdAt)}</td>
+                        <td>${log.userName}</td>
+                        <td><span class="badge badge-info">${log.action}</span></td>
+                        <td>${log.entityType ? log.entityType + (log.entityId ? ' #' + log.entityId : '') : '-'}</td>
+                        <td style="font-family:monospace;font-size:0.8rem">${log.ip}</td>
+                    </tr>`).join('')}</tbody>
+                </table>`}
+            </div>`;
+        }
+
+        function renderFraudAlerts() {
+            generateFraudAlerts();
+            const alerts = getFraudAlerts();
+            const severityColors = { high: 'badge-frozen', medium: 'badge-pending', low: 'badge-info' };
+            const statusColors = { pending: 'badge-pending', investigating: 'badge-info', resolved: 'badge-active' };
+            return `<div class="glass-panel">
+                <div class="section-header">
+                    <h2>🚨 Fraud Alerts</h2>
+                    <span class="badge ${alerts.filter(a => a.status === 'pending').length > 0 ? 'badge-frozen' : 'badge-active'}">${alerts.filter(a => a.status === 'pending').length} Pending</span>
+                </div>
+                ${alerts.length === 0 ? `<div class="empty-state"><div class="icon">🛡️</div><p>No fraud alerts. System is secure.</p></div>` : `
+                <table class="table">
+                    <thead><tr><th>Date</th><th>Customer</th><th>Alert Type</th><th>Description</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>${alerts.map(alert => `<tr>
+                        <td>${formatDateShort(alert.createdAt)}</td>
+                        <td>${alert.userName}</td>
+                        <td><span class="badge badge-info">${alert.alertType.replace('_', ' ')}</span></td>
+                        <td style="max-width:200px;font-size:0.8rem">${alert.description}</td>
+                        <td><span class="badge ${severityColors[alert.severity]}">${alert.severity.toUpperCase()}</span></td>
+                        <td><span class="badge ${statusColors[alert.status]}">${alert.status}</span></td>
+                        <td>
+                            ${alert.status === 'pending' || alert.status === 'investigating' ? 
+                                `<button class="btn btn-success btn-xs" onclick="resolveFraudAlert('${alert.id}')">✓ Resolve</button>` : '-'}
+                        </td>
+                    </tr>`).join('')}</tbody>
+                </table>`}
+            </div>
+            <div class="grid-3" style="margin-top:20px">
+                <div class="glass-panel" style="text-align:center">
+                    <div style="font-size:2rem;margin-bottom:8px">🔴</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--neon-red)">${alerts.filter(a => a.severity === 'high').length}</div>
+                    <div style="font-size:0.8rem;color:var(--text-muted)">High Risk Alerts</div>
+                </div>
+                <div class="glass-panel" style="text-align:center">
+                    <div style="font-size:2rem;margin-bottom:8px">🟡</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--neon-yellow)">${alerts.filter(a => a.severity === 'medium').length}</div>
+                    <div style="font-size:0.8rem;color:var(--text-muted)">Medium Risk Alerts</div>
+                </div>
+                <div class="glass-panel" style="text-align:center">
+                    <div style="font-size:2rem;margin-bottom:8px">🟢</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--neon-green)">${alerts.filter(a => a.status === 'resolved').length}</div>
+                    <div style="font-size:0.8rem;color:var(--text-muted)">Resolved</div>
+                </div>
+            </div>`;
+        }
+
+        // Event Bindings
+        function bindEvents() {
+            const $ = (id) => document.getElementById(id);
+
+            const createAccForm = $('openAccountForm');
+            if (createAccForm) createAccForm.onsubmit = (e) => { e.preventDefault(); createAccount($('accType').value, $('accBranch').value, $('accDeposit').value); render(); };
+
+            // Deposit events
+            const depAccount = $('depAccount');
+            if (depAccount) {
+                depAccount.addEventListener('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    const info = $('depAccountInfo');
+                    if (this.value) {
+                        info.style.display = 'block';
+                        $('depCurrentBalance').textContent = formatCurrency(opt.dataset.balance);
+                    } else {
+                        info.style.display = 'none';
+                    }
+                });
+                document.querySelectorAll('.dep-quick-amt').forEach(btn => {
+                    btn.addEventListener('click', function() { $('depAmount').value = this.dataset.amount; });
+                });
+            }
+            const depForm = $('depositForm');
+            if (depForm) depForm.onsubmit = (e) => { e.preventDefault(); pendingError = ''; if (deposit($('depAccount').value, $('depAmount').value)) { showFlash('success', 'Deposited successfully!'); navigate('accounts'); } else { render(); } };
+
+            // Withdraw events
+            const wdAccount = $('wdAccount');
+            if (wdAccount) {
+                wdAccount.addEventListener('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    const info = $('wdAccountInfo');
+                    if (this.value) {
+                        info.style.display = 'block';
+                        $('wdCurrentBalance').textContent = formatCurrency(opt.dataset.balance);
+                    } else {
+                        info.style.display = 'none';
+                    }
+                });
+                document.querySelectorAll('.wd-quick-amt').forEach(btn => {
+                    btn.addEventListener('click', function() { $('wdAmount').value = this.dataset.amount; });
+                });
+            }
+            const wdForm = $('withdrawForm');
+            if (wdForm) wdForm.onsubmit = (e) => { e.preventDefault(); pendingError = ''; if (withdraw($('wdAccount').value, $('wdAmount').value)) { showFlash('success', 'Withdrawn successfully!'); navigate('accounts'); } else { render(); } };
+
+            // Transfer events
+            const tfFrom = $('tfFrom');
+            if (tfFrom) {
+                tfFrom.addEventListener('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    const info = $('tfFromInfo');
+                    if (this.value) {
+                        info.style.display = 'block';
+                        $('tfFromBalance').textContent = formatCurrency(opt.dataset.balance);
+                    } else {
+                        info.style.display = 'none';
+                    }
+                });
+                document.querySelectorAll('.quick-amt').forEach(btn => {
+                    btn.addEventListener('click', function() { $('tfAmount').value = this.dataset.amount; });
+                });
+            }
+            const tfForm = $('transferForm');
+            if (tfForm) tfForm.onsubmit = (e) => { e.preventDefault(); pendingError = ''; if (transfer($('tfFrom').value, $('tfTo').value, $('tfAmount').value, $('tfDesc').value)) { showFlash('success', 'Transfer successful!'); navigate('accounts'); } else { render(); } };
+
+            const benForm = $('beneficiaryForm');
+            if (benForm) benForm.onsubmit = (e) => { e.preventDefault(); addBeneficiary($('benName').value, $('benAccount').value, $('benBank').value, $('benIfsc').value); render(); };
+
+            const billForm = $('billForm');
+            if (billForm) billForm.onsubmit = (e) => { e.preventDefault(); if (payBill($('billType').value, $('billNumber').value, $('billAmount').value, $('billAccount').value)) { render(); } };
+
+            const rechForm = $('rechargeForm');
+            if (rechForm) rechForm.onsubmit = (e) => { e.preventDefault(); if (mobileRecharge($('rechNumber').value, $('rechAmount').value, $('rechAccount').value)) { render(); } };
+
+            const loanForm = $('loanForm');
+            if (loanForm) loanForm.onsubmit = (e) => { e.preventDefault(); applyLoan($('loanAccount').value, $('loanType').value, $('loanAmount').value, $('loanTenure').value); render(); };
+
+            const emiForm = $('emiForm');
+            if (emiForm) emiForm.onsubmit = (e) => { e.preventDefault(); const p = parseFloat($('emiPrincipal').value), r = parseFloat($('emiRate').value) / 12 / 100, t = parseInt($('emiTenure').value), emi = Math.round(p * r * Math.pow(1 + r, t) / (Math.pow(1 + r, t) - 1)); const tp = emi * t, ti = tp - p; $('emiResult').innerHTML = `<div class="calculator-result" style="text-align:center;padding:30px;margin-top:20px"><div style="font-size:2.5rem;font-weight:700;color:var(--neon-blue);text-shadow:0 0 20px rgba(0, 245, 255, 0.4);margin-bottom:10px">${formatCurrency(emi)}</div><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:4px">Monthly EMI</div><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:4px">Principal: ${formatCurrency(p)}</div><div style="color:var(--neon-yellow);font-size:0.85rem;margin-bottom:4px">Total Interest: ${formatCurrency(ti)}</div><div style="color:var(--neon-green);font-size:0.85rem">Total Payment: ${formatCurrency(tp)}</div></div>`; };
+
+            const matType = $('matType');
+            if (matType) matType.addEventListener('change', function() { $('matAmountLabel').textContent = this.value === 'fd' ? 'Amount (₹)' : 'Monthly Amount (₹)'; });
+            
+            const matForm = $('maturityForm');
+            if (matForm) matForm.onsubmit = (e) => { e.preventDefault(); const type = $('matType').value, amount = parseFloat($('matAmount').value), rate = parseFloat($('matRate').value) / 100, tenure = parseInt($('matTenure').value) / 12; let maturity, total; if (type === 'fd') { maturity = amount * Math.pow(1 + rate * tenure, 1); total = amount; } else { const monthlyRate = rate / 12; maturity = amount * ((Math.pow(1 + monthlyRate, tenure) - 1) / monthlyRate) * (1 + monthlyRate); total = amount * tenure; } const interest = maturity - total; $('maturityResult').innerHTML = `<div class="calculator-result" style="text-align:center;padding:30px;margin-top:20px"><div style="font-size:2.5rem;font-weight:700;color:var(--neon-green);text-shadow:0 0 20px rgba(0, 255, 136, 0.4);margin-bottom:10px">${formatCurrency(Math.round(maturity))}</div><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:4px">Maturity Amount</div><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:4px">${type === 'fd' ? 'Principal' : 'Total Deposited'}: ${formatCurrency(total)}</div><div style="color:var(--neon-yellow);font-size:0.85rem">Interest Earned: ${formatCurrency(Math.round(interest))}</div></div>`; };
+
+            const cardForm = $('cardForm');
+            if (cardForm) cardForm.onsubmit = (e) => { e.preventDefault(); requestCard($('cardAccount').value, $('cardType').value); render(); };
+
+            const fdForm = $('fdForm');
+            if (fdForm) fdForm.onsubmit = (e) => { e.preventDefault(); createFD($('fdAccount').value, $('fdAmount').value, $('fdTenure').value, $('fdRate').value); render(); };
+
+            const rdForm = $('rdForm');
+            if (rdForm) rdForm.onsubmit = (e) => { e.preventDefault(); createRD($('rdAccount').value, $('rdAmount').value, $('rdTenure').value, $('rdRate').value); render(); };
+        }
+
+        function bindLoginEvents() {
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) loginForm.onsubmit = (e) => { e.preventDefault(); pendingError = ''; login(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value); render(); };
+            const registerForm = document.getElementById('registerForm');
+            if (registerForm) registerForm.onsubmit = (e) => { e.preventDefault(); pendingError = ''; register(
+                document.getElementById('regFirstName').value, 
+                document.getElementById('regLastName').value, 
+                document.getElementById('regEmail').value, 
+                document.getElementById('regPhone').value, 
+                document.getElementById('regPassword').value, 
+                document.getElementById('regAddress').value, 
+                document.getElementById('regDob').value,
+                document.getElementById('regConfirmPassword').value
+            ); render(); };
+        }
+
+        initDB();
+        initTheme();
+        render();
+    </script>
+</body>
+</html>
